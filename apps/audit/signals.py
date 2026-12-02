@@ -28,6 +28,8 @@ AUDITED_MODELS = [
     "tenants.MoveOut",
     "tenants.MoveOutItem",
     "billing.Payment",
+    "billing.Invoice",
+    "letters.IncreaseNotice",
     "expenses.ExpenseCategory",
     "company.Company",
 ]

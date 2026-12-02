@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1656 2341" preserveAspectRatio="none">
+  <!-- O3 letterhead corners, redrawn as vectors from the supplied sample letter -->
+  <rect x="0" y="0" width="1656" height="65" fill="#1f2835"/>
+  <polygon points="97,65 461,65 365,130 195,130" fill="#c7da30"/>
+  <polygon points="0,0 97,65 0,130" fill="#359190"/>
+  <polygon points="97,65 195,130 0,130" fill="#65c58f"/>
+  <polygon points="0,130 195,130 0,262" fill="#76d0cb"/>
+
+  <polygon points="502,2171 1408,2171 1530,2253 380,2253" fill="#c7da30"/>
+  <rect x="0" y="2253" width="1656" height="88" fill="#1f2835"/>
+  <polygon points="1408,2171 1656,2171 1656,2007" fill="#76d0cb"/>
+  <polygon points="1408,2171 1656,2171 1530,2253" fill="#65c58f"/>
+  <polygon points="1530,2253 1656,2171 1656,2341" fill="#359190"/>
+</svg>

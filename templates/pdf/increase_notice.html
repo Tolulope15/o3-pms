@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rent increase notice</title>
+<style>
+  @page { size: A4; margin: 0; background: url("{{ background_uri }}") no-repeat 0 0 / 210mm 297mm; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Carlito", "Calibri", "DejaVu Sans", Arial, sans-serif; font-size: 11.5pt; line-height: 1.42; color: #111; }
+  .letterhead { position: relative; height: 72mm; }
+  .logo { position: absolute; left: 24mm; top: 21mm; width: 24mm; height: 24mm; }
+  .contact { position: absolute; right: 25mm; top: 24mm; text-align: right; font-size: 8pt; color: #333; line-height: 1.55; }
+  .contact div { margin: 0 0 1.5mm; }
+  .dot { display: inline-block; width: 3.6mm; height: 3.6mm; border-radius: 50%; vertical-align: middle; margin-left: 1.5mm; }
+  .dot.mail { background: #c7da30; }
+  .dot.tel { background: #65c58f; }
+  .tagline { position: absolute; left: 26mm; right: 25mm; top: 54mm; text-align: center; font-family: "DejaVu Serif", Georgia, serif; font-style: italic; font-size: 9.5pt; color: #333; }
+  .rule-a { position: absolute; left: 26mm; width: 80mm; top: 62mm; height: 1mm; background: #c7da30; }
+  .rule-b { position: absolute; left: 106mm; width: 78mm; top: 62mm; height: 1mm; background: #1f2835; }
+  .content { padding: 0 25mm 0 30mm; }
+  .content p { margin: 0; }
+  .block { margin-bottom: 3mm; }
+  h1 { text-align: center; font-size: 15.5pt; margin: 5mm 0 1.5mm; font-weight: bold; }
+  .content p.para { text-align: justify; margin-bottom: 4mm; }
+  .content p.closing { margin-top: 2mm; }
+  .sig { display: block; height: 14mm; margin: 2mm 0 1mm; }
+  .sigspace { height: 14mm; }
+  .name { text-decoration: underline; }
+  .title { color: #444; }
+</style>
+</head>
+<body>
+  <div class="letterhead">
+    <img class="logo" src="{{ logo_uri }}" alt="O3 Limited">
+    <div class="contact">
+      {% if company.address %}<div>{{ company.address|linebreaksbr }}</div>{% endif %}
+      {% if company.email %}<div>{{ company.email }}<span class="dot mail"></span></div>{% endif %}
+      {% if company.phone %}<div>{{ company.phone }}<span class="dot tel"></span></div>{% endif %}
+    </div>
+    {% if company.tagline %}<div class="tagline">{{ company.tagline }}</div>{% endif %}
+    <div class="rule-a"></div><div class="rule-b"></div>
+  </div>
+
+  <div class="content">
+    <div class="block">
+      <p>{{ date_text }}.</p>
+      <p>To: {{ addressee.0 }}</p>
+      {% for line in addressee|slice:"1:" %}<p>{{ line }}</p>{% endfor %}
+      <p>Dear Sir/Ma,</p>
+    </div>
+
+    <h1>{{ company.increase_letter_title }}</h1>
+    {% for paragraph in paragraphs %}<p class="para">{{ paragraph }}</p>{% endfor %}
+
+    <p class="closing">Yours Sincerely,</p>
+    {% if signature_uri %}<img class="sig" src="{{ signature_uri }}" alt="">{% else %}<div class="sigspace"></div>{% endif %}
+    <p class="name">{{ company.signatory_name }}</p>
+    {% if company.signatory_title %}<p class="title">{{ company.signatory_title }}</p>{% endif %}
+  </div>
+</body>
+</html>

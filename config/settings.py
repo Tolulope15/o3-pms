@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -42,6 +43,8 @@ INSTALLED_APPS = [
     "apps.properties",
     "apps.tenants",
     "apps.billing",
+    "apps.notifications",
+    "apps.letters",
     "apps.expenses",
     "apps.audit",
 ]
@@ -114,6 +117,56 @@ CURRENCY_SYMBOL = "₦"
 # Days after the start of a rent period that rent falls due. 0 = rent is due on the first day of
 # each period (rent is normally paid in advance in Lagos). Change here if O3 prefers otherwise.
 RENT_DUE_OFFSET_DAYS = int(os.environ.get("RENT_DUE_OFFSET_DAYS", "0"))
+
+# --- Email (invoices and reminders) -----------------------------------------------------------
+# With no EMAIL_HOST_USER / EMAIL_HOST_PASSWORD the system still runs: emails are not sent, and the
+# Message log says "Email is not set up yet". Gmail needs an App Password, not the normal password.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+# Google shows App Passwords in four groups of four letters; the spaces are not part of it.
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 20
+EMAIL_ENABLED = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_ENABLED
+    else "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
+    f"O3 Limited <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "O3 Limited <noreply@localhost>"
+)
+
+# --- WhatsApp (Meta WhatsApp Cloud API) -------------------------------------------------------
+# Off until WHATSAPP_ENABLED=true and the token and phone number ID are filled in. Rent reminders
+# are template messages, so each template must be created and approved in Meta Business Manager
+# first (see docs/WHATSAPP_SETUP.md for the wording to submit).
+WHATSAPP_ENABLED = env_bool("WHATSAPP_ENABLED", False)
+WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "").strip()
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
+WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v26.0").strip()
+WHATSAPP_TEMPLATE_REMINDER = os.environ.get("WHATSAPP_TEMPLATE_REMINDER", "rent_reminder")
+WHATSAPP_TEMPLATE_OVERDUE = os.environ.get("WHATSAPP_TEMPLATE_OVERDUE", "rent_overdue")
+WHATSAPP_TEMPLATE_LANGUAGE = os.environ.get("WHATSAPP_TEMPLATE_LANGUAGE", "en")
+
+# --- Reminders and background jobs ------------------------------------------------------------
+# Reminders go out 30, 14 and 7 days before rent is due. One "overdue" notice is sent if rent is
+# still unpaid within this many days after the due date (0 turns it off). Older arrears are never
+# chased automatically, so switching the system on does not message tenants about old debts.
+OVERDUE_NOTICE_WINDOW_DAYS = int(os.environ.get("OVERDUE_NOTICE_WINDOW_DAYS", "14"))
+REMINDER_HOUR = int(os.environ.get("REMINDER_HOUR", "8"))  # Lagos time, once a day
+
+CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://redis:6379/0")
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "send-rent-reminders": {
+        "task": "apps.notifications.tasks.send_due_reminders",
+        "schedule": crontab(hour=REMINDER_HOUR, minute=0),
+    },
+}
 
 # --- Static and media files -----------------------------------------------------------------
 STATIC_URL = "static/"

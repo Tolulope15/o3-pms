@@ -46,6 +46,17 @@ class Tenant(models.Model):
     phone = models.CharField(max_length=30, validators=[phone_validator])
     whatsapp = models.CharField(max_length=30, blank=True, validators=[phone_validator])
     email = models.EmailField(blank=True)
+    email_reminders = models.BooleanField(
+        "send invoices and reminders by email",
+        default=True,
+        help_text="Needs an email address above. Untick if the tenant asks not to be emailed.",
+    )
+    whatsapp_reminders = models.BooleanField(
+        "send invoices and reminders by WhatsApp",
+        default=False,
+        help_text="Tick only once the tenant has agreed to receive WhatsApp messages from "
+        "O3 Limited (WhatsApp requires this). Uses the WhatsApp number above, or the phone.",
+    )
     id_type = models.CharField(max_length=20, choices=IdType.choices, blank=True)
     id_number = models.CharField(max_length=50, blank=True)
     next_of_kin = models.CharField(max_length=200, blank=True)

@@ -1,14 +1,14 @@
 from django.contrib import admin
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 
 from apps.accounts.permissions import VIEW, has_role_perm
 
 from .dashboard import build_dashboard
-from .models import Payment, PaymentMethod
-from .pdf import ensure_receipt_pdf
+from .models import Invoice, Payment, PaymentMethod
+from .pdf import ensure_receipt_pdf, render_invoice_pdf
 
 
 @login_required
@@ -42,3 +42,19 @@ def payment_receipt(request, pk):
     return FileResponse(
         stored.open("rb"), content_type="application/pdf", filename=f"{payment.receipt_number}.pdf"
     )
+
+
+@login_required
+def invoice_pdf(request, pk):
+    """The invoice PDF, only for users who may see that invoice."""
+    if not has_role_perm(request.user, VIEW, "billing.invoice"):
+        raise PermissionDenied
+    invoice = get_object_or_404(
+        Invoice.objects.for_user(request.user).select_related(
+            "schedule__lease__tenant", "schedule__lease__unit__property"
+        ),
+        pk=pk,
+    )
+    response = HttpResponse(render_invoice_pdf(invoice), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{invoice.number}.pdf"'
+    return response

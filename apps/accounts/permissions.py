@@ -8,6 +8,10 @@ Decisions where the spec is not explicit:
 - Property Manager: manages units, tenants, leases and move-out checklists for assigned
   properties and sees their rent schedule. Cannot edit properties, see payments, or delete.
 - Viewer: read-only, including payments. Does not see tenant ID numbers.
+- Invoices: Admin everything; Accountant views, creates and sends them; Property Manager and
+  Viewer view. The message log is written by the system: everyone with access can only read it.
+- Rent-increase letters: Admin everything; Property Manager drafts and edits them for assigned
+  properties but cannot change a letter after it was issued; Accountant and Viewer read.
 - Only Admin (and superusers) manage users, company details, view the audit log and delete.
 """
 
@@ -36,6 +40,9 @@ ROLE_MATRIX = {
     Role.ACCOUNTANT: {
         **_READ_ONLY_DATA,
         "billing.payment": _ADD_ONLY,
+        "billing.invoice": _ADD_ONLY,
+        "letters.increasenotice": _READ,
+        "notifications.notification": _READ,
         "tenants.depositentry": _ADD_ONLY,
         "expenses.expensecategory": _READ,
         "company.company": _READ,
@@ -49,10 +56,16 @@ ROLE_MATRIX = {
         "tenants.depositentry": _READ,
         "tenants.moveout": _MANAGE,
         "tenants.moveoutitem": _MANAGE,
+        "billing.invoice": _READ,
+        "letters.increasenotice": _MANAGE,
+        "notifications.notification": _READ,
     },
     Role.VIEWER: {
         **_READ_ONLY_DATA,
         "billing.payment": _READ,
+        "billing.invoice": _READ,
+        "letters.increasenotice": _READ,
+        "notifications.notification": _READ,
         "expenses.expensecategory": _READ,
     },
 }

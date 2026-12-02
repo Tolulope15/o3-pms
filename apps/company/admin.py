@@ -10,12 +10,30 @@ from .models import Company
 @admin.register(Company)
 class CompanyAdmin(RoleScopedMixin, admin.ModelAdmin):
     fieldsets = (
-        ("Company", {"fields": ("name", "rc_number", "address", "phone", "email")}),
+        (
+            "Company (printed on letterheads)",
+            {"fields": ("name", "tagline", "rc_number", "address", "phone", "email")},
+        ),
         (
             "Bank details (printed on invoices)",
             {"fields": ("bank_name", "account_name", "account_number")},
         ),
         ("Numbering", {"fields": ("invoice_prefix", "receipt_prefix")}),
+        (
+            "Rent-increase letters",
+            {
+                "fields": (
+                    "signatory_name",
+                    "signatory_title",
+                    "signature_image",
+                    "increase_notice_months_recommended",
+                    "increase_notice_months_minimum",
+                    "increase_pay_before_days",
+                    "increase_letter_title",
+                    "increase_letter_body",
+                )
+            },
+        ),
     )
 
     def has_add_permission(self, request, obj=None):

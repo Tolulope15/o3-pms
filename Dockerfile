@@ -7,7 +7,7 @@ WORKDIR /app
 
 # System libraries WeasyPrint needs to draw PDF receipts, plus a font that has the Naira sign.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-crosextra-carlito \
     && rm -rf /var/lib/apt/lists/*
 
 # Build with --build-arg INSTALL_DEV=true to include pytest and ruff (docker-compose.yml does).

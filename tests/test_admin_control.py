@@ -30,7 +30,19 @@ pytestmark = pytest.mark.django_db
 APPEND_ONLY = {"audit.auditlog"}
 NOT_DELETABLE = {"company.company"}
 INTERNAL_COUNTERS = {"billing.numbersequence"}
-OUR_APPS = {"accounts", "properties", "tenants", "billing", "expenses", "company", "audit"}
+# Written by the system: nobody adds or edits entries, but an Admin can clear old ones out.
+SYSTEM_LOG = {"notifications.notification"}
+OUR_APPS = {
+    "accounts",
+    "properties",
+    "tenants",
+    "billing",
+    "expenses",
+    "company",
+    "audit",
+    "notifications",
+    "letters",
+}
 
 
 def admin_request(user):
@@ -55,17 +67,12 @@ class TestEverythingIsControllableByAdmin:
         failures = []
         for model, model_admin in admin.site._registry.items():
             label = model._meta.label_lower
-            if label not in {
-                m._meta.label_lower
-                for m in apps.get_models()
-                if m._meta.app_label
-                in {"accounts", "properties", "tenants", "billing", "expenses", "company", "audit"}
-            }:
+            if model._meta.app_label not in OUR_APPS:
                 continue  # Django's own (sessions, log entries...)
             expected = {
                 "view": True,
-                "add": label not in APPEND_ONLY and label != "company.company",
-                "change": label not in APPEND_ONLY,
+                "add": label not in APPEND_ONLY | SYSTEM_LOG and label != "company.company",
+                "change": label not in APPEND_ONLY | SYSTEM_LOG,
                 "delete": label not in APPEND_ONLY | NOT_DELETABLE,
             }
             actual = {
@@ -99,6 +106,9 @@ class TestEverythingIsControllableByAdmin:
             "Leases",
             "Rent schedule",
             "Payments",
+            "Invoices",
+            "Message log",
+            "Rent-increase letters",
             "Expense categories",
             "Caution deposit ledger",
             "Move-out checklists",
@@ -399,6 +409,16 @@ class TestAdminEditsRentAndRecords:
         assert over.status_code == 200 and b"still owing" in over.content
 
 
+LETTER_SETTINGS = {
+    "signatory_name": "Prince Omotoro",
+    "increase_notice_months_recommended": "6",
+    "increase_notice_months_minimum": "3",
+    "increase_pay_before_days": "3",
+    "increase_letter_title": "LETTER OF NOTICE OF INCREASE IN LEASE SUM",
+    "increase_letter_body": "Dear {tenant_name}, your rent is going up.",
+}
+
+
 class TestCompanyDetailsAndLogo:
     def test_admin_edits_company_details_and_they_reach_receipts(self, login, admin_user, company):
         client = login(admin_user)
@@ -415,6 +435,7 @@ class TestCompanyDetailsAndLogo:
                 "account_number": "0123456789",
                 "invoice_prefix": "O3-INV",
                 "receipt_prefix": "O3-RCT",
+                **LETTER_SETTINGS,
             },
         )
         assert response.status_code == 302
@@ -428,6 +449,7 @@ class TestCompanyDetailsAndLogo:
                 "account_number": "123",
                 "invoice_prefix": "A",
                 "receipt_prefix": "B",
+                **LETTER_SETTINGS,
             },
         )
         assert response.status_code == 200 and b"10 digits" in response.content

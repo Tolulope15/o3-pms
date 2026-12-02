@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.urls import path
 from django.views.generic import RedirectView
 
-from apps.billing.views import payment_receipt, rent_dashboard
+from apps.billing.views import invoice_pdf, payment_receipt, rent_dashboard
+from apps.letters.views import increase_notice_docx, increase_notice_pdf
 from apps.tenants.views import lease_agreement
 
 admin.site.site_header = "O3 Limited - Property Management"
@@ -16,4 +17,7 @@ urlpatterns = [
     path("leases/<int:pk>/agreement/", lease_agreement, name="lease-agreement"),
     path("dashboard/", rent_dashboard, name="rent-dashboard"),
     path("payments/<int:pk>/receipt/", payment_receipt, name="payment-receipt"),
+    path("invoices/<int:pk>/pdf/", invoice_pdf, name="invoice-pdf"),
+    path("increase-notices/<int:pk>/pdf/", increase_notice_pdf, name="increase-notice-pdf"),
+    path("increase-notices/<int:pk>/word/", increase_notice_docx, name="increase-notice-docx"),
 ]

@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.db.models import Prefetch
+from django.urls import reverse
 
 from apps.accounts.admin_mixins import RoleScopedMixin
 from apps.accounts.models import Role
@@ -134,11 +135,25 @@ class LeaseAdmin(RoleScopedMixin, admin.ModelAdmin):
     autocomplete_fields = ("tenant", "unit")
     list_select_related = ("tenant", "unit__property")
     inlines = [RentScheduleInline, DepositEntryInline]
-    readonly_fields = ("deposit_position",)
+    readonly_fields = ("deposit_position", "increase_letters")
 
     def get_inlines(self, request, obj):
         # The schedule and deposit ledger only make sense once the lease exists.
         return self.inlines if obj is not None else []
+
+    @admin.display(description="Rent-increase letters")
+    def increase_letters(self, obj):
+        if not obj.pk:
+            return "–"
+        from django.utils.html import format_html
+
+        count = obj.increase_notices.count()
+        return format_html(
+            '{} letter(s) so far. <a href="{}?lease={}">Draft a rent-increase letter</a>',
+            count,
+            reverse("admin:letters_increasenotice_add"),
+            obj.pk,
+        )
 
     @admin.display(description="Caution deposit position")
     def deposit_position(self, obj):
@@ -219,7 +234,7 @@ class RentScheduleAdmin(RoleScopedMixin, admin.ModelAdmin):
         "is_manual",
     )
     readonly_fields = ("amount_paid", "status", "is_manual")
-    actions = ["record_as_opening_balance"]
+    actions = ["record_as_opening_balance", "create_invoices"]
 
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
@@ -257,6 +272,29 @@ class RentScheduleAdmin(RoleScopedMixin, admin.ModelAdmin):
             )
             done += 1
         self.message_user(request, f"{done} rent period(s) marked as already paid.")
+
+    def has_invoice_permission(self, request):
+        from apps.accounts.permissions import ADD, has_role_perm
+
+        return has_role_perm(request.user, ADD, "billing.invoice")
+
+    @admin.action(
+        description="Create invoices for the selected rent periods", permissions=["invoice"]
+    )
+    def create_invoices(self, request, queryset):
+        """Invoices are also made automatically 30 days before rent falls due."""
+        from apps.notifications.service import get_or_create_invoice
+
+        made = skipped = 0
+        for row in queryset.outstanding().filter(waived=False).select_related("lease__tenant"):
+            _, created = get_or_create_invoice(row, user=request.user)
+            made += created
+            skipped += not created
+        self.message_user(
+            request,
+            f"{made} invoice(s) created. {skipped} already had one. "
+            "Paid and waived rows are skipped.",
+        )
 
     @admin.display(description="Tenant", ordering="lease__tenant__full_name")
     def tenant(self, obj):

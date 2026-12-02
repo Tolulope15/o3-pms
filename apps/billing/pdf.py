@@ -53,3 +53,34 @@ def ensure_receipt_pdf(payment):
     # update() so this does not count as an edit of the payment (or write an audit entry)
     type(payment).objects.filter(pk=payment.pk).update(receipt_file=payment.receipt_file.name)
     return payment.receipt_file
+
+
+def invoice_html(invoice) -> str:
+    # Read the rent period afresh so "paid so far" and "balance" are what the database says now.
+    schedule = (
+        type(invoice.schedule)
+        .objects.select_related("lease__tenant", "lease__unit__property")
+        .get(pk=invoice.schedule_id)
+    )
+    lease = schedule.lease
+    return render_to_string(
+        "pdf/invoice.html",
+        {
+            "company": Company.get(),
+            "logo_uri": logo_uri(),
+            "invoice": invoice,
+            "schedule": schedule,
+            "lease": lease,
+            "tenant": lease.tenant,
+            "unit": lease.unit,
+            "property": lease.unit.property,
+            "balance": schedule.balance,
+        },
+    )
+
+
+def render_invoice_pdf(invoice) -> bytes:
+    """Made fresh each time (not stored), so it never shows an out-of-date balance."""
+    from weasyprint import HTML
+
+    return HTML(string=invoice_html(invoice), base_url=str(settings.BASE_DIR)).write_pdf()

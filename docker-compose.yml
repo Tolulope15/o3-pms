@@ -36,6 +36,38 @@ services:
       redis:
         condition: service_started
 
+  # Background jobs: the worker sends messages, beat wakes it up once a day.
+  worker:
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
+    env_file: .env
+    command: celery -A config worker -l info
+    volumes:
+      - .:/app
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  beat:
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
+    env_file: .env
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
 volumes:
   pgdata:
   media:
