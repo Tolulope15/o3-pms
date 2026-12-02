@@ -1,0 +1,7 @@
+{% extends "admin/login.html" %}
+{% load static %}
+
+{% block content_title %}
+<div class="o3-login-logo"><img src="{% static 'img/o3-logo.png' %}" alt="O3 Limited"></div>
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,325 @@
+from django.contrib import admin
+from django.db.models import Prefetch
+
+from apps.accounts.admin_mixins import RoleScopedMixin
+from apps.accounts.models import Role
+from apps.common.format import naira
+
+from .forms import LeaseAdminForm
+from .models import (
+    DepositEntry,
+    Lease,
+    LeaseStatus,
+    MoveOut,
+    MoveOutItem,
+    RentSchedule,
+    Tenant,
+)
+
+
+class LeaseInline(RoleScopedMixin, admin.TabularInline):
+    model = Lease
+    parent_label = "tenants.tenant"
+    extra = 0
+    fields = (
+        "unit",
+        "start_date",
+        "end_date",
+        "rent_amount",
+        "frequency",
+        "service_charge",
+        "caution_deposit",
+        "status",
+    )
+    autocomplete_fields = ("unit",)
+    show_change_link = True
+
+
+@admin.register(Tenant)
+class TenantAdmin(RoleScopedMixin, admin.ModelAdmin):
+    list_display = ("full_name", "phone", "email", "current_units")
+    list_filter = (("leases__unit__property", admin.RelatedOnlyFieldListFilter),)
+    search_fields = (
+        "full_name",
+        "phone",
+        "whatsapp",
+        "email",
+        "leases__unit__unit_label",
+        "leases__unit__property__name",
+    )
+    inlines = [LeaseInline]
+
+    def get_queryset(self, request):
+        active_leases = Lease.objects.filter(status=LeaseStatus.ACTIVE).select_related(
+            "unit__property"
+        )
+        return (
+            super()
+            .get_queryset(request)
+            .prefetch_related(Prefetch("leases", queryset=active_leases, to_attr="active_leases"))
+        )
+
+    def get_exclude(self, request, obj=None):
+        # Data minimisation (Nigeria Data Protection Act 2023): Viewers never see ID numbers.
+        if request.user.role == Role.VIEWER and not request.user.is_superuser:
+            return ("id_type", "id_number")
+        return super().get_exclude(request, obj)
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    @admin.display(description="Current unit(s)")
+    def current_units(self, obj):
+        return ", ".join(str(lease.unit) for lease in obj.active_leases) or "–"
+
+
+class ReadOnlyInline(RoleScopedMixin, admin.TabularInline):
+    """Context on the lease page. Changes are made on each record's own screen."""
+
+    extra = 0
+    can_delete = False
+    show_change_link = True
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class RentScheduleInline(ReadOnlyInline):
+    model = RentSchedule
+    verbose_name_plural = "rent schedule"
+    fields = ("period_start", "period_end", "due_date", "amount_due", "amount_paid", "status")
+    readonly_fields = fields
+
+
+class DepositEntryInline(ReadOnlyInline):
+    model = DepositEntry
+    verbose_name_plural = "caution deposit ledger"
+    fields = ("date", "kind", "amount", "reason")
+    readonly_fields = fields
+
+
+@admin.register(Lease)
+class LeaseAdmin(RoleScopedMixin, admin.ModelAdmin):
+    form = LeaseAdminForm
+    list_display = (
+        "tenant",
+        "unit",
+        "rent",
+        "frequency",
+        "start_date",
+        "end_date",
+        "status",
+        "has_agreement",
+    )
+    list_filter = (
+        "status",
+        "frequency",
+        ("unit__property", admin.RelatedOnlyFieldListFilter),
+        ("end_date", admin.DateFieldListFilter),
+    )
+    search_fields = (
+        "tenant__full_name",
+        "tenant__phone",
+        "unit__unit_label",
+        "unit__property__name",
+    )
+    autocomplete_fields = ("tenant", "unit")
+    list_select_related = ("tenant", "unit__property")
+    inlines = [RentScheduleInline, DepositEntryInline]
+    readonly_fields = ("deposit_position",)
+
+    def get_inlines(self, request, obj):
+        # The schedule and deposit ledger only make sense once the lease exists.
+        return self.inlines if obj is not None else []
+
+    @admin.display(description="Caution deposit position")
+    def deposit_position(self, obj):
+        if not obj.pk:
+            return "–"
+        return f"{naira(obj.deposit_held)} held (expected {naira(obj.caution_deposit)})"
+
+    @admin.display(description="Rent", ordering="rent_amount")
+    def rent(self, obj):
+        return naira(obj.rent_amount)
+
+    @admin.display(description="Agreement", boolean=True)
+    def has_agreement(self, obj):
+        return bool(obj.agreement_file)
+
+
+# --- Rent schedule, deposits and move-out ------------------------------------------------------
+
+
+class OverdueFilter(admin.SimpleListFilter):
+    title = "overdue"
+    parameter_name = "overdue"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Overdue"), ("no", "Not overdue")]
+
+    def queryset(self, request, queryset):
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        owing = queryset.outstanding()
+        if self.value() == "yes":
+            return owing.filter(due_date__lt=today)
+        if self.value() == "no":
+            return queryset.exclude(pk__in=owing.filter(due_date__lt=today).values("pk"))
+        return queryset
+
+
+@admin.register(RentSchedule)
+class RentScheduleAdmin(RoleScopedMixin, admin.ModelAdmin):
+    """Admins can add, correct or write off any entry. Hand-edited entries are never overwritten."""
+
+    list_display = (
+        "tenant",
+        "unit",
+        "period_start",
+        "period_end",
+        "due_date",
+        "amount_due_display",
+        "amount_paid_display",
+        "balance_display",
+        "status",
+    )
+    list_filter = (
+        "status",
+        OverdueFilter,
+        ("due_date", admin.DateFieldListFilter),
+        ("lease__unit__property", admin.RelatedOnlyFieldListFilter),
+    )
+    search_fields = (
+        "lease__tenant__full_name",
+        "lease__tenant__phone",
+        "lease__unit__unit_label",
+        "lease__unit__property__name",
+    )
+    autocomplete_fields = ("lease",)
+    list_select_related = ("lease__tenant", "lease__unit__property")
+    fields = (
+        "lease",
+        "period_start",
+        "period_end",
+        "due_date",
+        "amount_due",
+        "waived",
+        "notes",
+        "amount_paid",
+        "status",
+        "is_manual",
+    )
+    readonly_fields = ("amount_paid", "status", "is_manual")
+    actions = ["record_as_opening_balance"]
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, "lease") if obj is not None else fields
+
+    def save_model(self, request, obj, form, change):
+        if not change or {"period_start", "period_end", "due_date", "amount_due", "waived"} & set(
+            form.changed_data
+        ):
+            obj.is_manual = True
+        super().save_model(request, obj, form, change)
+
+    def has_record_payment_permission(self, request):
+        from apps.accounts.permissions import ADD, has_role_perm
+
+        return has_role_perm(request.user, ADD, "billing.payment")
+
+    @admin.action(
+        description="Mark as already paid before this system (opening balance)",
+        permissions=["record_payment"],
+    )
+    def record_as_opening_balance(self, request, queryset):
+        """For go-live: rent that was paid before the system. Creates no receipt or new income."""
+        from apps.billing.models import Payment, PaymentMethod
+
+        done = 0
+        for row in queryset.outstanding().filter(waived=False):
+            Payment.objects.create(
+                schedule=row,
+                amount=row.balance,
+                paid_on=row.due_date,
+                method=PaymentMethod.OPENING,
+                reference="Opening balance",
+                recorded_by=request.user,
+            )
+            done += 1
+        self.message_user(request, f"{done} rent period(s) marked as already paid.")
+
+    @admin.display(description="Tenant", ordering="lease__tenant__full_name")
+    def tenant(self, obj):
+        return obj.lease.tenant
+
+    @admin.display(description="Unit")
+    def unit(self, obj):
+        return obj.lease.unit
+
+    @admin.display(description="Rent due", ordering="amount_due")
+    def amount_due_display(self, obj):
+        return naira(obj.amount_due)
+
+    @admin.display(description="Paid", ordering="amount_paid")
+    def amount_paid_display(self, obj):
+        return naira(obj.amount_paid)
+
+    @admin.display(description="Balance")
+    def balance_display(self, obj):
+        return naira(obj.balance)
+
+
+@admin.register(DepositEntry)
+class DepositEntryAdmin(RoleScopedMixin, admin.ModelAdmin):
+    list_display = ("date", "lease", "kind", "amount_display", "reason")
+    list_filter = ("kind", ("date", admin.DateFieldListFilter))
+    search_fields = ("lease__tenant__full_name", "lease__unit__unit_label", "reason")
+    autocomplete_fields = ("lease",)
+    list_select_related = ("lease__tenant", "lease__unit__property")
+    fields = ("lease", "kind", "amount", "date", "reason", "recorded_by")
+    readonly_fields = ("recorded_by",)
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.recorded_by = request.user
+        super().save_model(request, obj, form, change)
+
+    @admin.display(description="Amount", ordering="amount")
+    def amount_display(self, obj):
+        return naira(obj.amount)
+
+
+class MoveOutItemInline(RoleScopedMixin, admin.TabularInline):
+    model = MoveOutItem
+    parent_label = "tenants.moveout"
+    extra = 1
+    fields = ("label", "done", "checked_on", "notes")
+
+
+@admin.register(MoveOut)
+class MoveOutAdmin(RoleScopedMixin, admin.ModelAdmin):
+    list_display = ("lease", "move_out_date", "status", "checklist_progress", "completed_on")
+    list_filter = ("status", ("lease__unit__property", admin.RelatedOnlyFieldListFilter))
+    search_fields = ("lease__tenant__full_name", "lease__unit__unit_label")
+    autocomplete_fields = ("lease",)
+    list_select_related = ("lease__tenant", "lease__unit__property")
+    inlines = [MoveOutItemInline]
+    fields = ("lease", "move_out_date", "status", "completed_on", "notes")
+    readonly_fields = ("completed_on",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("items")
+
+    @admin.display(description="Checklist")
+    def checklist_progress(self, obj):
+        return obj.progress

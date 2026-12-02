@@ -1,0 +1,103 @@
+{% extends "admin/base_site.html" %}
+{% load naira %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .o3-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 6px 0 22px; }
+  .o3-card { border: 1px solid var(--hairline-color); border-radius: 8px; padding: 14px 16px; background: var(--body-bg); }
+  .o3-card .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--body-quiet-color); }
+  .o3-card .value { font-size: 24px; font-weight: 700; margin: 4px 0 2px; color: var(--body-fg); }
+  .o3-card .sub { font-size: 12px; color: var(--body-quiet-color); }
+  .o3-card.overdue { border-left: 5px solid #d64545; }
+  .o3-card.soon { border-left: 5px solid #e8a317; }
+  .o3-card.later { border-left: 5px solid #00aeef; }
+  .o3-card.paid { border-left: 5px solid #2e9e57; }
+  .o3-filter { margin: 0 0 18px; }
+  .o3-table { width: 100%; }
+  .o3-table td.num, .o3-table th.num { text-align: right; white-space: nowrap; }
+  .o3-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .o3-pill.overdue { background: #fde8e8; color: #8f1d1d; }
+  .o3-pill.soon { background: #fff3d6; color: #7a5200; }
+  .o3-pill.later { background: #e1f4fc; color: #0a5a7a; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Rent dashboard</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <form method="get" class="o3-filter">
+    <label for="property">Property:</label>
+    <select name="property" id="property" onchange="this.form.submit()">
+      <option value="">All properties</option>
+      {% for p in properties %}
+        <option value="{{ p.pk }}" {% if p.pk == selected_property %}selected{% endif %}>{{ p.name }} ({{ p.area }})</option>
+      {% endfor %}
+    </select>
+    <noscript><button type="submit">Apply</button></noscript>
+    <span class="help"> As at {{ today|date:"j F Y" }}</span>
+  </form>
+
+  <div class="o3-cards">
+    <div class="o3-card paid">
+      <div class="label">Collected this month</div>
+      <div class="value">{{ collected_month|naira }}</div>
+      <div class="sub">This year: {{ collected_year|naira }}</div>
+    </div>
+    <div class="o3-card overdue">
+      <div class="label">{{ buckets.overdue.label }}</div>
+      <div class="value">{{ buckets.overdue.total|naira }}</div>
+      <div class="sub">{{ buckets.overdue.count }} rent payment{{ buckets.overdue.count|pluralize }}</div>
+    </div>
+    <div class="o3-card soon">
+      <div class="label">{{ buckets.due_7.label }}</div>
+      <div class="value">{{ buckets.due_7.total|naira }}</div>
+      <div class="sub">{{ buckets.due_7.count }} rent payment{{ buckets.due_7.count|pluralize }}</div>
+    </div>
+    <div class="o3-card later">
+      <div class="label">{{ buckets.due_30.label }}</div>
+      <div class="value">{{ buckets.due_30.total|naira }}</div>
+      <div class="sub">{{ buckets.due_30.count }} rent payment{{ buckets.due_30.count|pluralize }}</div>
+    </div>
+  </div>
+
+  <h2>Overdue by age</h2>
+  <table class="o3-table">
+    <thead><tr><th>Age</th><th class="num">Payments</th><th class="num">Owing</th></tr></thead>
+    <tbody>
+      {% for a in ageing %}
+      <tr><td>{{ a.label }}</td><td class="num">{{ a.count }}</td><td class="num">{{ a.total|naira }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 style="margin-top:26px">Overdue and coming due (next 30 days)</h2>
+  <table class="o3-table">
+    <thead>
+      <tr><th>Tenant</th><th>Property · Unit</th><th>Due</th><th class="num">Rent</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'admin:tenants_lease_change' r.lease_id %}">{{ r.lease.tenant.full_name }}</a></td>
+        <td>{{ r.lease.unit.property.name }} · {{ r.lease.unit.unit_label }}</td>
+        <td>{{ r.due_date|date:"j M Y" }}</td>
+        <td class="num">{{ r.amount_due|naira }}</td>
+        <td class="num">{{ r.amount_paid|naira }}</td>
+        <td class="num"><strong>{{ r.balance|naira }}</strong></td>
+        <td>
+          {% if r.days_overdue %}<span class="o3-pill overdue">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }} overdue</span>
+          {% elif r.days_until_due <= 7 %}<span class="o3-pill soon">due {% if r.days_until_due == 0 %}today{% else %}in {{ r.days_until_due }} day{{ r.days_until_due|pluralize }}{% endif %}</span>
+          {% else %}<span class="o3-pill later">due in {{ r.days_until_due }} days</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">Nothing overdue or due in the next 30 days.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if rows_truncated %}<p class="help">Showing the first {{ rows|length }} entries. Filter by property to see the rest.</p>{% endif %}
+</div>
+{% endblock %}
