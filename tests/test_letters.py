@@ -154,6 +154,10 @@ class TestNotice:
         assert notice.pay_by_date == date(2027, 8, 25)  # 3 days before, from Company details
         assert notice.status == NoticeStatus.DRAFT
 
+    def test_an_absurd_increase_gets_a_message_not_a_crash(self, make_notice):
+        with pytest.raises(ValidationError, match="check the amounts"):
+            make_notice(new_rent=Decimal("90000000"))
+
     def test_the_wording_is_filled_in(self, make_notice):
         body = make_notice().body
         for expected in (

@@ -31,6 +31,9 @@ class NoticeQuerySet(models.QuerySet):
         return self.none()
 
 
+MAX_SENSIBLE_PERCENT = 1000
+
+
 def percent_increase(current: Decimal, new: Decimal) -> Decimal:
     return ((new - current) / current * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
@@ -168,6 +171,14 @@ class IncreaseNotice(models.Model):
                 {
                     "new_rent": f"The new rent must be higher than the present rent "
                     f"({naira(self.current_rent)})."
+                }
+            )
+        if self.new_rent is not None and self.increase_percent > MAX_SENSIBLE_PERCENT:
+            raise ValidationError(
+                {
+                    "new_rent": f"That is an increase of more than {MAX_SENSIBLE_PERCENT}% on the "
+                    f"present rent of {naira(self.current_rent)}. Please check the amounts (and "
+                    "the rent on the lease)."
                 }
             )
         if self._state.adding and self.lease.status != LeaseStatus.ACTIVE:
