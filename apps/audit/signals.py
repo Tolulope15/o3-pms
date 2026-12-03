@@ -31,6 +31,8 @@ AUDITED_MODELS = [
     "billing.Invoice",
     "letters.IncreaseNotice",
     "expenses.ExpenseCategory",
+    "expenses.Expense",
+    "expenses.Budget",
     "company.Company",
 ]
 # Bookkeeping fields that change on every save or login and would only add noise.

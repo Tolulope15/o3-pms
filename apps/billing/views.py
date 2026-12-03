@@ -17,10 +17,22 @@ def rent_dashboard(request):
         raise PermissionDenied
     raw = request.GET.get("property", "")
     property_id = int(raw) if raw.isdigit() else None
+    raw_year = request.GET.get("year", "")
+    year = int(raw_year) if raw_year.isdigit() and 2000 <= int(raw_year) <= 2100 else None
+    show_expenses = has_role_perm(request.user, VIEW, "expenses.expense")
+    show_leases = has_role_perm(request.user, VIEW, "tenants.lease")
     context = {
         **admin.site.each_context(request),
-        "title": "Rent dashboard",
-        **build_dashboard(request.user, property_id=property_id),
+        "title": "Dashboard",
+        "show_expenses": show_expenses,
+        "show_leases": show_leases,
+        **build_dashboard(
+            request.user,
+            property_id=property_id,
+            year=year,
+            include_expenses=show_expenses,
+            include_leases=show_leases,
+        ),
     }
     return render(request, "billing/dashboard.html", context)
 

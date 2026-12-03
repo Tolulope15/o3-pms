@@ -19,11 +19,29 @@
   .o3-pill.overdue { background: #fde8e8; color: #8f1d1d; }
   .o3-pill.soon { background: #fff3d6; color: #7a5200; }
   .o3-pill.later { background: #e1f4fc; color: #0a5a7a; }
+  .o3-card.spent { border-left: 5px solid #7a5cc7; }
+  .o3-card.net { border-left: 5px solid #1f2835; }
+  .o3-year { margin-left: 18px; }
+  .o3-bar { height: 10px; border-radius: 3px; min-width: 1px; }
+  .o3-bar.in { background: #2e9e57; }
+  .o3-bar.out { background: #7a5cc7; margin-top: 3px; }
+  .o3-chart td.m { width: 48px; font-weight: 600; }
+  .o3-chart td.bars { width: 55%; }
+  .o3-legend { font-size: 12px; color: var(--body-quiet-color); margin: 4px 0 8px; }
+  .o3-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 12px; }
+  .o3-pill.ok { background: #e3f4ea; color: #1d6b3a; }
+  .o3-pill.nobudget { background: #ececec; color: #444; }
+  .o3-meter { background: #e8e8e8; border-radius: 4px; height: 8px; width: 120px; display: inline-block; vertical-align: middle; overflow: hidden; }
+  .o3-meter span { display: block; height: 8px; background: #2e9e57; }
+  .o3-meter span.near { background: #e8a317; }
+  .o3-meter span.over { background: #d64545; }
+  .o3-alert { border: 1px solid #e8a317; background: #fff8e6; color: #5c4200; border-radius: 6px; padding: 10px 14px; margin: 0 0 14px; }
+  .o3-alert.bad { border-color: #d64545; background: #fdecec; color: #7a1717; }
 </style>
 {% endblock %}
 
 {% block breadcrumbs %}
-<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Rent dashboard</div>
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Dashboard</div>
 {% endblock %}
 
 {% block content %}
@@ -36,6 +54,12 @@
         <option value="{{ p.pk }}" {% if p.pk == selected_property %}selected{% endif %}>{{ p.name }} ({{ p.area }})</option>
       {% endfor %}
     </select>
+    {% if show_expenses %}
+    <label for="year" class="o3-year">Budget year:</label>
+    <select name="year" id="year" onchange="this.form.submit()">
+      {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    {% endif %}
     <noscript><button type="submit">Apply</button></noscript>
     <span class="help"> As at {{ today|date:"j F Y" }}</span>
   </form>
@@ -46,6 +70,18 @@
       <div class="value">{{ collected_month|naira }}</div>
       <div class="sub">This year: {{ collected_year|naira }}</div>
     </div>
+    {% if show_expenses %}
+    <div class="o3-card spent">
+      <div class="label">Spent this month</div>
+      <div class="value">{{ spent_month|naira }}</div>
+      <div class="sub">This year: {{ spent_year|naira }}</div>
+    </div>
+    <div class="o3-card net">
+      <div class="label">Collected less spent</div>
+      <div class="value">{{ net_year|naira }}</div>
+      <div class="sub">This year so far</div>
+    </div>
+    {% endif %}
     <div class="o3-card overdue">
       <div class="label">{{ buckets.overdue.label }}</div>
       <div class="value">{{ buckets.overdue.total|naira }}</div>
@@ -63,7 +99,86 @@
     </div>
   </div>
 
-  <h2>Overdue by age</h2>
+  {% if show_leases and ending_leases %}
+  <h2>Leases ending soon</h2>
+  <table class="o3-table">
+    <thead><tr><th>Tenant</th><th>Property · Unit</th><th>Ends</th><th class="num">Days left</th><th class="num">Rent</th><th>Rent-increase letter</th></tr></thead>
+    <tbody>
+      {% for l in ending_leases %}
+      <tr>
+        <td><a href="{% url 'admin:tenants_lease_change' l.pk %}">{{ l.tenant.full_name }}</a></td>
+        <td>{{ l.unit.property.name }} · {{ l.unit.unit_label }}</td>
+        <td>{{ l.end_date|date:"j M Y" }}</td>
+        <td class="num"><span class="o3-pill {% if l.days_left <= 60 %}overdue{% else %}soon{% endif %}">{{ l.days_left }}</span></td>
+        <td class="num">{{ l.rent_amount|naira }}</td>
+        <td>{{ l.letter_state|capfirst }}{% if not l.has_letter %} · <a href="{% url 'admin:letters_increasenotice_add' %}?lease={{ l.pk }}">Draft one</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if show_expenses %}
+  <h2 style="margin-top:26px">{{ year }}: rent collected and money spent, by month</h2>
+  <div class="o3-legend"><i style="background:#2e9e57"></i>Collected<i style="background:#7a5cc7"></i>Spent</div>
+  <table class="o3-table o3-chart">
+    <tbody>
+      {% for m in monthly %}
+      <tr>
+        <td class="m">{{ m.label }}</td>
+        <td class="bars">
+          <div class="o3-bar in" style="width: {{ m.collected_width }}%"></div>
+          <div class="o3-bar out" style="width: {{ m.spent_width }}%"></div>
+        </td>
+        <td class="num">{{ m.collected|naira }}<br><span class="help">{{ m.spent|naira }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 style="margin-top:26px">{{ year }} budget: spent so far</h2>
+  {% if budgets.over %}
+  <div class="o3-alert bad"><strong>Over budget:</strong>
+    {% for r in budgets.over %}{{ r.category }} at {{ r.property.name }} ({{ r.spent|naira }} of {{ r.budget|naira }}){% if not forloop.last %}; {% endif %}{% endfor %}</div>
+  {% endif %}
+  {% if budgets.near %}
+  <div class="o3-alert"><strong>Close to the limit:</strong>
+    {% for r in budgets.near %}{{ r.category }} at {{ r.property.name }} ({{ r.percent }}%){% if not forloop.last %}; {% endif %}{% endfor %}</div>
+  {% endif %}
+  <table class="o3-table">
+    <thead><tr><th>Property</th><th>Category</th><th class="num">Budget</th><th class="num">Spent</th><th class="num">Left</th><th>Used</th></tr></thead>
+    <tbody>
+      {% for r in budgets.rows %}
+      <tr>
+        <td>{{ r.property.name }}</td>
+        <td>{{ r.category.name }}</td>
+        <td class="num">{% if r.budget is None %}–{% else %}{{ r.budget|naira }}{% endif %}</td>
+        <td class="num">{{ r.spent|naira }}</td>
+        <td class="num">{% if r.remaining is None %}–{% else %}{{ r.remaining|naira }}{% endif %}</td>
+        <td>
+          {% if r.state == "unbudgeted" %}<span class="o3-pill nobudget">no budget set</span>
+          {% else %}<span class="o3-meter"><span class="{{ r.state }}" style="width: {% if r.percent > 100 %}100{% else %}{{ r.percent|floatformat:0 }}{% endif %}%"></span></span>
+          {{ r.percent }}% {% if r.state == "over" %}<span class="o3-pill overdue">over</span>{% elif r.state == "near" %}<span class="o3-pill soon">near limit</span>{% endif %}{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">No budgets or spending for {{ year }} yet.</td></tr>
+      {% endfor %}
+      {% if budgets.rows %}
+      <tr>
+        <td colspan="2"><strong>Total</strong></td>
+        <td class="num"><strong>{{ budgets.budget_total|naira }}</strong></td>
+        <td class="num"><strong>{{ budgets.spent_total|naira }}</strong></td>
+        <td class="num"><strong>{{ budgets.remaining|naira }}</strong></td>
+        <td>{% if budgets.percent %}{{ budgets.percent }}% of the budget{% endif %}</td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <p class="help">Set budgets under Expenses &rsaquo; Budgets. "Near limit" starts at 80%.</p>
+  {% endif %}
+
+  <h2 style="margin-top:26px">Overdue by age</h2>
   <table class="o3-table">
     <thead><tr><th>Age</th><th class="num">Payments</th><th class="num">Owing</th></tr></thead>
     <tbody>

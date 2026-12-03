@@ -7,8 +7,9 @@
 | 3 | Invoices (PDF), reminders by email and WhatsApp at 30/14/7 days, message log, Celery jobs | Done (WhatsApp not yet tried against Meta's live service) |
 | 3b | Tenant documents (ID copies, uploads), private and permission-checked | Planned |
 | 4 | Rent-increase letters (PDF and Word, O3 letterhead) and notice tracker | Done (download only) |
-| 4b | Lease-expiry alerts (90/60 days), sending letters by email/WhatsApp | Planned |
-| 5 | Expenses and yearly budgets per property, maintenance requests, reports with Excel export | Planned |
+| 4b | Lease-expiry alerts (180/120 days to staff), sending letters by email (PDF) and WhatsApp (short notice) | Done |
+| 5 | Expenses with receipts, yearly budgets per property and category, richer dashboard (spending, budget vs actual, leases ending, monthly chart) | Done |
+| 5b | Maintenance requests, reports with Excel export | Planned |
 | 6 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
 
 ## Decisions made for Phase 3
@@ -26,6 +27,18 @@
   sample letter.
 - Download first, sending later.
 
+## Decisions made for Phase 5
+- Expense: date, property, optional unit, category, amount, paid to, note, receipt upload. No
+  approval step. Admin and Accountant can edit; Property Manager can add for own properties.
+- Budgets: per property, per category, per year; "near limit" at 80%.
+- Alerts go to staff (company email by default), once per lease per stage.
+- Letters are emailed with the PDF attached; the WhatsApp message is a short notice only.
+- The tenant portal is wanted later, not now.
+
+## Worth knowing
+- Alerts default to 180 and 120 days (6 and 4 months) before a lease ends, so there is time to send
+  an increase letter with the recommended 6 months' notice. Change them in Company details.
+
 ## Not yet tested
 - The Docker build and `docker compose up` (tests run against PostgreSQL directly), including the
   new worker and beat services.
@@ -35,4 +48,4 @@
   corner artwork is pinned to the page edges, which Word handles, but have a look in Word.
 - The letter's corner artwork is redrawn from the sample letter. If you have the original artwork
   file, send it and it can be used exactly.
-- WhatsApp needs Meta's approval of the two message templates before it can send anything.
+- WhatsApp needs Meta's approval of the three message templates before it can send anything.

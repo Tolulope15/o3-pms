@@ -148,6 +148,7 @@ WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip(
 WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v26.0").strip()
 WHATSAPP_TEMPLATE_REMINDER = os.environ.get("WHATSAPP_TEMPLATE_REMINDER", "rent_reminder")
 WHATSAPP_TEMPLATE_OVERDUE = os.environ.get("WHATSAPP_TEMPLATE_OVERDUE", "rent_overdue")
+WHATSAPP_TEMPLATE_INCREASE = os.environ.get("WHATSAPP_TEMPLATE_INCREASE", "rent_increase_notice")
 WHATSAPP_TEMPLATE_LANGUAGE = os.environ.get("WHATSAPP_TEMPLATE_LANGUAGE", "en")
 
 # --- Reminders and background jobs ------------------------------------------------------------
@@ -165,6 +166,10 @@ CELERY_BEAT_SCHEDULE = {
     "send-rent-reminders": {
         "task": "apps.notifications.tasks.send_due_reminders",
         "schedule": crontab(hour=REMINDER_HOUR, minute=0),
+    },
+    "send-lease-expiry-alerts": {
+        "task": "apps.notifications.tasks.send_lease_expiry_alerts",
+        "schedule": crontab(hour=REMINDER_HOUR, minute=15),
     },
 }
 

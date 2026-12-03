@@ -98,6 +98,21 @@ class Company(models.Model):
         default=3,
         help_text="Sets the default 'must be paid before' date on rent-increase letters.",
     )
+    expiry_alert_first_days = models.PositiveSmallIntegerField(
+        "first lease-expiry alert (days before the lease ends)",
+        default=180,
+        help_text="Staff are emailed a list of leases ending within this many days.",
+    )
+    expiry_alert_second_days = models.PositiveSmallIntegerField(
+        "second lease-expiry alert (days before the lease ends)",
+        default=120,
+        help_text="A second, closer warning for the same lease.",
+    )
+    alert_email = models.EmailField(
+        "send staff alerts to",
+        blank=True,
+        help_text="Where lease-expiry alerts go. Leave empty to use the company email above.",
+    )
     increase_letter_title = models.CharField(
         max_length=150, default="LETTER OF NOTICE OF INCREASE IN LEASE SUM"
     )
@@ -126,6 +141,13 @@ class Company(models.Model):
         if self.increase_notice_months_minimum > self.increase_notice_months_recommended:
             raise ValidationError(
                 {"increase_notice_months_minimum": "The minimum cannot be above the recommended."}
+            )
+        if not 0 < self.expiry_alert_second_days < self.expiry_alert_first_days:
+            raise ValidationError(
+                {
+                    "expiry_alert_second_days": "The second alert must be a smaller number of "
+                    "days than the first (for example 180 and 120)."
+                }
             )
         unknown = unknown_placeholders(self.increase_letter_body, LETTER_PLACEHOLDERS)
         if unknown:

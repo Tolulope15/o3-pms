@@ -31,7 +31,7 @@ APPEND_ONLY = {"audit.auditlog"}
 NOT_DELETABLE = {"company.company"}
 INTERNAL_COUNTERS = {"billing.numbersequence"}
 # Written by the system: nobody adds or edits entries, but an Admin can clear old ones out.
-SYSTEM_LOG = {"notifications.notification"}
+SYSTEM_LOG = {"notifications.notification", "notifications.leasealert"}
 OUR_APPS = {
     "accounts",
     "properties",
@@ -410,6 +410,8 @@ class TestAdminEditsRentAndRecords:
 
 
 LETTER_SETTINGS = {
+    "expiry_alert_first_days": "180",
+    "expiry_alert_second_days": "120",
     "signatory_name": "Prince Omotoro",
     "increase_notice_months_recommended": "6",
     "increase_notice_months_minimum": "3",

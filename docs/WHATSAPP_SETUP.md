@@ -10,7 +10,7 @@ by email in the meantime.
 4. A permanent access token (create a System User in Business Settings and give it access to the
    WhatsApp account) and the **Phone number ID**.
 
-## The two templates
+## The three templates
 Create both in WhatsApp Manager → Message templates. Category: **Utility**. Language: English
 (note its code, e.g. `en` or `en_GB`: it must match `WHATSAPP_TEMPLATE_LANGUAGE`). The body must
 use exactly these five numbered placeholders, in this order:
@@ -26,10 +26,18 @@ use exactly these five numbered placeholders, in this order:
 > soon as possible and quote invoice {{5}} as your reference. If you have already paid, please
 > send us your proof of payment. Thank you, O3 Limited.
 
+**Name `rent_increase_notice`** (a different shape: four placeholders)
+{{1}} tenant name, {{2}} unit and property, {{3}} new rent, {{4}} date it starts.
+> Hello {{1}}, O3 Limited has issued a notice of increase in lease sum for {{2}}. The new rent is
+> {{3}} from {{4}}. The full letter is sent to you by email. Please contact us if you have any
+> questions. Thank you.
+
 Meta asks for example values for each placeholder, e.g. Ada Obi, ₦2,500,000.00,
 "A1, Lekki Gardens", 5 Jan 2027, O3-INV-2027-00001. Meta decides the category and may reclassify a
 template. If you use different names, set `WHATSAPP_TEMPLATE_REMINDER` and
-`WHATSAPP_TEMPLATE_OVERDUE` in `.env`.
+`WHATSAPP_TEMPLATE_OVERDUE` (and `WHATSAPP_TEMPLATE_INCREASE` for the letter notice) in `.env`.
+The WhatsApp letter message is only a short notice: it does not carry the letter itself, so send
+the letter by email too, or hand it over.
 
 ## Put it in `.env`
 ```

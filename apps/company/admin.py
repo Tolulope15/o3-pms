@@ -20,6 +20,10 @@ class CompanyAdmin(RoleScopedMixin, admin.ModelAdmin):
         ),
         ("Numbering", {"fields": ("invoice_prefix", "receipt_prefix")}),
         (
+            "Lease-expiry alerts",
+            {"fields": ("expiry_alert_first_days", "expiry_alert_second_days", "alert_email")},
+        ),
+        (
             "Rent-increase letters",
             {
                 "fields": (

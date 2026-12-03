@@ -3,7 +3,8 @@ from django.db.models import Q
 
 from apps.billing.models import Invoice
 from apps.common.scope import scope_of
-from apps.tenants.models import RentSchedule, Tenant
+from apps.letters.models import IncreaseNotice
+from apps.tenants.models import Lease, RentSchedule, Tenant
 
 
 class Channel(models.TextChoices):
@@ -17,6 +18,7 @@ class Kind(models.TextChoices):
     BEFORE_7 = "before_7", "7-day reminder"
     OVERDUE = "overdue", "Overdue notice"
     INVOICE = "invoice", "Invoice (sent by hand)"
+    INCREASE_LETTER = "increase_letter", "Rent-increase letter"
 
 
 class Status(models.TextChoices):
@@ -31,7 +33,10 @@ class NotificationQuerySet(models.QuerySet):
         if scope == "all":
             return self.all()
         if scope == "assigned":
-            return self.filter(schedule__lease__unit__property__assigned_users=user)
+            return self.filter(
+                Q(schedule__lease__unit__property__assigned_users=user)
+                | Q(notice__lease__unit__property__assigned_users=user)
+            ).distinct()
         return self.none()
 
 
@@ -44,7 +49,18 @@ class Notification(models.Model):
 
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="notifications")
     schedule = models.ForeignKey(
-        RentSchedule, on_delete=models.CASCADE, related_name="notifications"
+        RentSchedule,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        null=True,
+        blank=True,
+    )
+    notice = models.ForeignKey(
+        IncreaseNotice,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notifications",
     )
     invoice = models.ForeignKey(
         Invoice, on_delete=models.SET_NULL, null=True, blank=True, related_name="notifications"
@@ -79,3 +95,23 @@ class Notification(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} by {self.get_channel_display()} to {self.tenant}"
+
+
+class LeaseAlert(models.Model):
+    """Remembers that staff were warned about a lease ending, so the warning is sent once."""
+
+    lease = models.ForeignKey(Lease, on_delete=models.CASCADE, related_name="expiry_alerts")
+    days_before = models.PositiveSmallIntegerField(help_text="Which alert: e.g. 90 or 60.")
+    lease_end = models.DateField(help_text="The end date when the alert was sent.")
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-sent_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["lease", "days_before", "lease_end"], name="one_alert_per_stage"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.days_before}-day alert for {self.lease}"

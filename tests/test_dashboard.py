@@ -145,7 +145,7 @@ class TestDashboardPage:
         user = manager if role == Role.PROPERTY_MANAGER else make_user(role)
         response = login(user).get(reverse("rent-dashboard"))
         assert response.status_code == 200
-        assert b"Rent dashboard" in response.content
+        assert b"Collected this month" in response.content
 
     def test_anonymous_users_are_sent_to_login(self, client):
         response = client.get(reverse("rent-dashboard"))
@@ -162,3 +162,129 @@ class TestDashboardPage:
     def test_admin_home_links_to_the_dashboard(self, login, admin_user):
         body = login(admin_user).get(reverse("admin:index")).content.decode()
         assert reverse("rent-dashboard") in body
+
+
+class TestOverview:
+    """Spending, budgets, the monthly chart and leases that are about to end."""
+
+    @pytest.fixture
+    def repairs(self):
+        from apps.expenses.models import ExpenseCategory
+
+        return ExpenseCategory.objects.get(name="Repairs and maintenance")
+
+    def spend(self, prop, category, amount, on):
+        from apps.expenses.models import Expense
+
+        return Expense.objects.create(property=prop, category=category, amount=amount, spent_on=on)
+
+    def pay(self, lease, make_row, amount, on):
+        row = make_row(lease, on, amount)
+        Payment.objects.create(
+            schedule=row, amount=Decimal(amount), method=PaymentMethod.CASH, paid_on=on
+        )
+
+    def test_spending_cards_and_net(self, admin_user, lease, make_row, lekki, repairs):
+        self.pay(lease, make_row, "1000", date(2026, 6, 1))
+        self.spend(lekki, repairs, "300", date(2026, 6, 3))
+        self.spend(lekki, repairs, "200", date(2026, 2, 3))
+        self.spend(lekki, repairs, "999", date(2025, 12, 31))  # last year
+        data = build_dashboard(admin_user, today=TODAY)
+        assert data["spent_month"] == Decimal("300") and data["spent_year"] == Decimal("500")
+        assert data["net_year"] == Decimal("500")
+
+    def test_the_monthly_series_covers_the_whole_year(
+        self, admin_user, lease, make_row, lekki, repairs
+    ):
+        self.pay(lease, make_row, "1000", date(2026, 6, 1))
+        self.spend(lekki, repairs, "250", date(2026, 6, 3))
+        self.spend(lekki, repairs, "100", date(2026, 1, 9))
+        months = build_dashboard(admin_user, today=TODAY)["monthly"]
+        assert len(months) == 12 and months[0]["label"] == "Jan"
+        june = months[5]
+        assert june["collected"] == Decimal("1000") and june["spent"] == Decimal("250")
+        assert june["collected_width"] == 100 and june["spent_width"] == 25
+        assert months[0]["spent_width"] == 10 and months[1]["collected"] == 0
+
+    def test_nothing_recorded_still_works(self, admin_user):
+        data = build_dashboard(admin_user, today=TODAY)
+        assert all(m["collected_width"] == 0 for m in data["monthly"])
+        assert data["spent_year"] == 0 and data["budgets"]["rows"] == []
+
+    def test_a_manager_sees_only_their_own_spending(self, manager, lekki, ikoyi, repairs):
+        self.spend(lekki, repairs, "100", date(2026, 6, 3))
+        self.spend(ikoyi, repairs, "5000", date(2026, 6, 3))
+        assert build_dashboard(manager, today=TODAY)["spent_year"] == Decimal("100")
+
+    def test_the_property_filter_applies_to_spending(self, admin_user, lekki, ikoyi, repairs):
+        self.spend(lekki, repairs, "100", date(2026, 6, 3))
+        self.spend(ikoyi, repairs, "5000", date(2026, 6, 3))
+        data = build_dashboard(admin_user, today=TODAY, property_id=ikoyi.pk)
+        assert data["spent_year"] == Decimal("5000")
+
+    def test_the_parts_can_be_left_out(self, admin_user):
+        data = build_dashboard(
+            admin_user, today=TODAY, include_expenses=False, include_leases=False
+        )
+        assert data["spent_year"] is None and data["budgets"] is None
+        assert data["net_year"] is None and data["ending_leases"] == []
+
+    def test_leases_ending_soon_come_with_their_letter_state(
+        self, admin_user, lekki_unit, ikoyi_unit, make_lease
+    ):
+        from datetime import timedelta
+
+        soon = make_lease(
+            lekki_unit,
+            start_date=TODAY - timedelta(days=300),
+            end_date=TODAY + timedelta(days=45),
+        )
+        make_lease(
+            ikoyi_unit,
+            start_date=TODAY - timedelta(days=100),
+            end_date=TODAY + timedelta(days=265),
+        )
+        (item,) = build_dashboard(admin_user, today=TODAY)["ending_leases"]
+        assert item == soon and item.days_left == 45
+        assert item.letter_state == "no increase letter yet" and not item.has_letter
+
+    def test_the_page_shows_everything_to_an_admin(
+        self, login, admin_user, lekki, repairs, lekki_unit, make_lease
+    ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.expenses.models import Budget
+
+        today = timezone.localdate()
+        make_lease(
+            lekki_unit,
+            start_date=today - timedelta(days=300),
+            end_date=today + timedelta(days=45),
+        )
+        Budget.objects.create(
+            property=lekki, category=repairs, year=today.year, amount=Decimal("1000")
+        )
+        self.spend(lekki, repairs, "1500", today)
+        page = login(admin_user).get(reverse("rent-dashboard"))
+        assert page.status_code == 200
+        for expected in (
+            b"Leases ending soon",
+            b"Draft one",
+            b"Spent this month",
+            b"Over budget",
+            b"by month",
+        ):
+            assert expected in page.content, expected
+
+    def test_a_year_can_be_chosen_and_nonsense_is_ignored(self, login, admin_user):
+        client = login(admin_user)
+        assert client.get(reverse("rent-dashboard") + "?year=2025").status_code == 200
+        assert client.get(reverse("rent-dashboard") + "?year=abc").status_code == 200
+        assert client.get(reverse("rent-dashboard") + "?year=99999999").status_code == 200
+
+    def test_a_manager_does_not_see_other_properties(self, login, manager, ikoyi, repairs):
+        self.spend(ikoyi, repairs, "7654321", date.today())
+        page = login(manager).get(reverse("rent-dashboard"))
+        assert page.status_code == 200 and b"7,654,321" not in page.content

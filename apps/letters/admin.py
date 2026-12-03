@@ -3,7 +3,9 @@ from decimal import Decimal
 from django import forms
 from django.contrib import admin, messages
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils import timezone
+from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 
 from apps.accounts.admin_mixins import RoleScopedMixin
 from apps.accounts.permissions import CHANGE, DELETE, has_role_perm
@@ -87,8 +89,8 @@ class IncreaseNoticeAdmin(RoleScopedMixin, admin.ModelAdmin):
     autocomplete_fields = ("lease",)
     list_select_related = ("lease__tenant", "lease__unit__property")
     date_hierarchy = "effective_date"
-    actions = ["mark_issued"]
-    readonly_fields = ("present_rent", "notice_check", "downloads", "created_by")
+    actions = ["mark_issued", "send_by_email", "send_by_whatsapp"]
+    readonly_fields = ("present_rent", "notice_check", "downloads", "sent_history", "created_by")
 
     FROZEN = ("issued_on", "new_rent", "percent", "effective_date", "pay_by_date", "body")
 
@@ -108,7 +110,7 @@ class IncreaseNoticeAdmin(RoleScopedMixin, admin.ModelAdmin):
             "notes",
         ]
         if obj is not None:
-            fields += ["downloads", "created_by"]
+            fields += ["downloads", "sent_history", "created_by"]
         else:
             fields.remove("present_rent")
             fields.remove("notice_check")
@@ -158,6 +160,44 @@ class IncreaseNoticeAdmin(RoleScopedMixin, admin.ModelAdmin):
             request, f"{count} letter(s) marked as issued; their wording is now fixed."
         )
 
+    def _send(self, request, queryset, channel):
+        from apps.notifications.letters import send_notice
+        from apps.notifications.models import Status
+
+        if not has_role_perm(request.user, CHANGE, "letters.increasenotice"):
+            self.message_user(request, "You may not send letters.", messages.ERROR)
+            return
+        sent = 0
+        for notice in queryset.select_related("lease__tenant", "lease__unit__property"):
+            row = send_notice(notice, channel)
+            if row.status == Status.SENT:
+                sent += 1
+            else:
+                self.message_user(
+                    request,
+                    f"{notice.lease.tenant} ({notice.lease.unit}): {row.detail or 'not sent'}",
+                    messages.WARNING,
+                )
+        if sent:
+            self.message_user(
+                request,
+                f"{sent} letter(s) sent. Drafts are now marked as issued and their wording is "
+                "fixed.",
+                messages.SUCCESS,
+            )
+
+    @admin.action(description="Send selected letters to the tenant by email (PDF attached)")
+    def send_by_email(self, request, queryset):
+        from apps.notifications.models import Channel
+
+        self._send(request, queryset, Channel.EMAIL)
+
+    @admin.action(description="Send selected letters to the tenant by WhatsApp (short notice)")
+    def send_by_whatsapp(self, request, queryset):
+        from apps.notifications.models import Channel
+
+        self._send(request, queryset, Channel.WHATSAPP)
+
     # --- Columns ------------------------------------------------------------------------------
 
     @admin.display(description="Tenant", ordering="lease__tenant__full_name")
@@ -197,6 +237,27 @@ class IncreaseNoticeAdmin(RoleScopedMixin, admin.ModelAdmin):
         if state == "short":
             return f"{text}: short of the recommended {company.increase_notice_months_recommended}"
         return f"{text}: OK"
+
+    @admin.display(description="Sent so far")
+    def sent_history(self, obj):
+        if not obj or not obj.pk:
+            return "–"
+        rows = obj.notifications.all()[:10]
+        if not rows:
+            return "Not sent through the system yet."
+        return format_html_join(
+            mark_safe("<br>"),
+            "{} · {} to {} · {}",
+            (
+                (
+                    timezone.localtime(r.created_at).strftime("%d %b %Y %H:%M"),
+                    r.get_channel_display(),
+                    r.recipient or "no address",
+                    r.get_status_display(),
+                )
+                for r in rows
+            ),
+        )
 
     @admin.display(description="Download")
     def downloads(self, obj):

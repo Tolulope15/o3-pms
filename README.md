@@ -1,15 +1,16 @@
 # O3 Limited Property Management System
 
 Django 5 + PostgreSQL 16 + Redis, run with Docker Compose.
-This is **Phase 4** of the technical specification. Phase 1: login and roles, properties, units,
+This is **Phase 5** of the technical specification. Phase 1: login and roles, properties, units,
 tenants, leases, admin data entry, audit log. Phase 2: rent schedule, payments with PDF receipts,
 the rent dashboard, caution deposits, move-out checklists, editable expense categories, company
 details and O3 branding. Phase 3: PDF invoices, a daily reminder job, email and WhatsApp sending
 and a message log. Phase 4: rent-increase letters (PDF and Word, on the O3 letterhead) with a
-tracker.
+tracker. Phase 5: lease-expiry alerts, sending letters by email and WhatsApp, expenses with
+receipts, yearly budgets, and a fuller dashboard.
 
-Not built yet (see `docs/BUILD_PLAN.md`): tenant documents, lease-expiry alerts, expenses and
-budgets, maintenance, reports, sending letters by email/WhatsApp.
+Not built yet (see `docs/BUILD_PLAN.md`): tenant documents, maintenance requests, reports with
+Excel export, a tenant portal.
 
 Setup guides: `docs/EMAIL_SETUP.md` (Gmail) and `docs/WHATSAPP_SETUP.md` (Meta).
 
@@ -52,7 +53,11 @@ year.
 | Viewer | view (no ID numbers) | view | view | view | view | view | view | no |
 
 Rent-increase letters: Admin everything, Property Manager add/edit for assigned properties (not
-issued letters), Accountant and Viewer read and download.
+issued letters), Accountant and Viewer read and download. Sending a letter needs the same right as
+editing one.
+
+Expenses: Admin everything; Accountant adds and edits (no delete); Property Manager adds expenses
+for assigned properties; Viewer reads. Budgets: only Admin sets them; everyone else reads.
 
 Admins have total control of every record (properties, tenants, leases, rent rows, payments,
 deposits, categories). Two things stay locked even for Admins: the audit log (append-only) and
@@ -94,15 +99,40 @@ assigned properties.
   address). *WhatsApp* is unticked by default and must only be ticked once the tenant has agreed to
   WhatsApp messages (WhatsApp requires this). Existing tenants with an email address will start
   receiving emails once email is set up: untick the box for anyone who should not.
-- **Message log** lists every invoice and reminder with who, which channel, and whether it was
+- **Message log** lists every invoice, reminder and letter with who, which channel, and whether it was
   sent, failed or could not be sent, and why. Invoices can also be sent by hand from the Invoices
   list ("Send selected invoices by email / WhatsApp").
 - **Rent-increase letters** (Letters → Rent-increase letters, or "Draft a rent-increase letter" on a
   lease page). Pick the lease and type either the new rent or a percentage. The letter date, start
   date (default: the day after the lease ends) and pay-by date (default: 3 days before it starts)
   are filled in, and so are the amounts in words, the unit description and the signatory. Download
-  it as **PDF** (the O3 letterhead) or **Word** (to edit before sending). Sending by email or
-  WhatsApp is not built yet: download, then send it yourself and set the status to *Issued*.
+  it as **PDF** (the O3 letterhead) or **Word** (to edit before sending).
+- **Sending a letter:** in the letters list, tick the letters and choose *Send selected letters to
+  the tenant by email (PDF attached)* or *by WhatsApp (short notice)*. Every attempt is in the
+  Message log and on the letter's page. When a draft is sent successfully it becomes *Issued* and
+  its wording is fixed. Email goes to the tenant's address whether or not their reminder email box
+  is ticked, because it is a formal notice; WhatsApp still needs the tenant's consent box and the
+  approved template (see `docs/WHATSAPP_SETUP.md`). A withdrawn letter cannot be sent.
+- **Lease-expiry alerts:** every morning (08:15 Lagos time) staff get one email listing leases that
+  have come within **180 days** (6 months) of ending, and another when they come within **120 days**. Each lease
+  is warned about once per stage. The email also says whether an increase letter exists. The two
+  numbers and the address the alert goes to (default: the company email) are in Company details →
+  Lease-expiry alerts. Run it by hand: `docker compose exec web python manage.py send_lease_alerts`.
+  Needs email set up; if it is not, nothing is recorded and it tries again the next day. The lease
+  list has an *Ending soon* filter, and the dashboard lists leases ending soon with a *Draft one*
+  link.
+- **Expenses** (Expenses → Expenses): date, property, optional unit, category (repairs, service
+  charge, security, diesel... the list is editable under Expense categories), amount, who was
+  paid, a note and a receipt (PDF or photo, up to 10 MB). Receipts are private and open only
+  through a permission-checked link. *Receipt: Missing* can be filtered. Expenses are in the audit
+  log.
+- **Budgets** (Expenses → Budgets) are one amount per property, category and year. The list shows
+  spent so far, what is left, and the percentage used. A line turns amber at 80% and red when over
+  budget. Spending on a category with no budget shows as "no budget set" on the dashboard.
+- **Dashboard** (button on the home page): rent collected and owing, money spent, collected less
+  spent, leases ending soon, a month-by-month chart of rent collected against money spent, and
+  budget against spending for the chosen year, filtered by property. People only see their own
+  properties, and the spending parts need permission to view expenses.
 - **Notice rule:** by default O3 recommends 6 months' notice and requires at least 3. A letter with
   less than the minimum cannot be saved; one between the two is allowed and flagged "short". Both
   numbers, the pay-by gap, the signatory name and title, an optional signature image, the letter
@@ -123,7 +153,7 @@ categories and company details is written to
 ## Upgrading
 
 ```bash
-docker compose up --build -d          # also starts the new "worker" and "beat" services
+docker compose up --build -d          # also starts the "worker" and "beat" services
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py generate_rent_schedules   # only if coming from Phase 1
 ```

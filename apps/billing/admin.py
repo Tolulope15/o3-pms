@@ -3,6 +3,7 @@ from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 
 from apps.accounts.admin_mixins import RoleScopedMixin
 from apps.accounts.permissions import ADD, has_role_perm
@@ -229,7 +230,7 @@ class InvoiceAdmin(RoleScopedMixin, admin.ModelAdmin):
         if not rows:
             return "Not sent yet."
         return format_html_join(
-            format_html("<br>"),
+            mark_safe("<br>"),
             "{} · {} to {} · {}",
             (
                 (

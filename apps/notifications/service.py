@@ -176,6 +176,7 @@ def _is_a_send_error(outcome: Outcome) -> bool:
             "Email is not set up",
             "WhatsApp is not switched on",
             "The WhatsApp number",
+            "The tenant has not been sent",
         )
     )
 

@@ -107,6 +107,22 @@ class DepositEntryInline(ReadOnlyInline):
     readonly_fields = fields
 
 
+class EndingSoonFilter(admin.SimpleListFilter):
+    title = "ending soon"
+    parameter_name = "ending"
+
+    def lookups(self, request, model_admin):
+        return [("30", "Within 30 days"), ("60", "Within 60 days"), ("90", "Within 90 days")]
+
+    def queryset(self, request, queryset):
+        if self.value() in ("30", "60", "90"):
+            from .expiry import expiring_leases
+
+            ids = expiring_leases(request.user, int(self.value())).values("pk")
+            return queryset.filter(pk__in=ids)
+        return queryset
+
+
 @admin.register(Lease)
 class LeaseAdmin(RoleScopedMixin, admin.ModelAdmin):
     form = LeaseAdminForm
@@ -122,6 +138,7 @@ class LeaseAdmin(RoleScopedMixin, admin.ModelAdmin):
     )
     list_filter = (
         "status",
+        EndingSoonFilter,
         "frequency",
         ("unit__property", admin.RelatedOnlyFieldListFilter),
         ("end_date", admin.DateFieldListFilter),

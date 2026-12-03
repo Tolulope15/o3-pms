@@ -12,6 +12,8 @@ Decisions where the spec is not explicit:
   Viewer view. The message log is written by the system: everyone with access can only read it.
 - Rent-increase letters: Admin everything; Property Manager drafts and edits them for assigned
   properties but cannot change a letter after it was issued; Accountant and Viewer read.
+- Expenses: Admin everything; Accountant adds and edits; Property Manager adds expenses for
+  assigned properties; Viewer reads. Budgets: Admin sets them, everyone else reads.
 - Only Admin (and superusers) manage users, company details, view the audit log and delete.
 """
 
@@ -45,6 +47,8 @@ ROLE_MATRIX = {
         "notifications.notification": _READ,
         "tenants.depositentry": _ADD_ONLY,
         "expenses.expensecategory": _READ,
+        "expenses.expense": _MANAGE,
+        "expenses.budget": _READ,
         "company.company": _READ,
     },
     Role.PROPERTY_MANAGER: {
@@ -59,6 +63,8 @@ ROLE_MATRIX = {
         "billing.invoice": _READ,
         "letters.increasenotice": _MANAGE,
         "notifications.notification": _READ,
+        "expenses.expense": _ADD_ONLY,
+        "expenses.budget": _READ,
     },
     Role.VIEWER: {
         **_READ_ONLY_DATA,
@@ -67,6 +73,8 @@ ROLE_MATRIX = {
         "letters.increasenotice": _READ,
         "notifications.notification": _READ,
         "expenses.expensecategory": _READ,
+        "expenses.expense": _READ,
+        "expenses.budget": _READ,
     },
 }
 
