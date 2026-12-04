@@ -118,6 +118,35 @@
   </table>
   {% endif %}
 
+  {% if show_maintenance and maintenance %}
+  <h2 style="margin-top:26px">Maintenance</h2>
+  <p>
+    <strong>{{ maintenance.open }}</strong> open job{{ maintenance.open|pluralize }}
+    {% if maintenance.urgent %} · <span class="o3-pill overdue">{{ maintenance.urgent }} urgent</span>{% endif %}
+    {% if maintenance.overdue %} · <span class="o3-pill overdue">{{ maintenance.overdue }} overdue</span>{% endif %}
+    · <a href="{% url 'admin:maintenance_maintenancerequest_changelist' %}">All requests</a>
+  </p>
+  {% if maintenance.jobs %}
+  <table class="o3-table">
+    <thead><tr><th>No.</th><th>Job</th><th>Property · Unit</th><th>Priority</th><th>Status</th><th>Assigned to</th><th>Fix by</th></tr></thead>
+    <tbody>
+      {% for j in maintenance.jobs %}
+      <tr>
+        <td><a href="{% url 'admin:maintenance_maintenancerequest_change' j.pk %}">{{ j.reference }}</a></td>
+        <td>{{ j.title }}</td>
+        <td>{{ j.property.name }}{% if j.unit %} · {{ j.unit.unit_label }}{% endif %}</td>
+        <td>{{ j.get_priority_display }}</td>
+        <td>{{ j.get_status_display }}</td>
+        <td>{{ j.assigned_to|default:"–" }}</td>
+        <td>{% if j.due_by %}{{ j.due_by|date:"j M Y" }}{% if j.is_overdue %} <span class="o3-pill overdue">overdue</span>{% endif %}{% else %}–{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if maintenance.more %}<p class="help">and {{ maintenance.more }} more.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+
   {% if show_expenses %}
   <h2 style="margin-top:26px">{{ year }}: rent collected and money spent, by month</h2>
   <div class="o3-legend"><i style="background:#2e9e57"></i>Collected<i style="background:#7a5cc7"></i>Spent</div>

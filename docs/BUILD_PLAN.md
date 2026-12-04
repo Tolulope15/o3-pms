@@ -5,11 +5,13 @@
 | 1 | Setup, roles, properties, units, tenants, leases, audit log | Done |
 | 2 | Rent schedule, payments and PDF receipts, rent dashboard, caution deposits, move-out checklists, editable expense categories, company details, logo branding | Done |
 | 3 | Invoices (PDF), reminders by email and WhatsApp at 30/14/7 days, message log, Celery jobs | Done (WhatsApp not yet tried against Meta's live service) |
-| 3b | Tenant documents (ID copies, uploads), private and permission-checked | Planned |
+| 3b | Tenant documents (ID copies, uploads), private and permission-checked | Done in Phase 6 |
 | 4 | Rent-increase letters (PDF and Word, O3 letterhead) and notice tracker | Done (download only) |
 | 4b | Lease-expiry alerts (180/120 days to staff), sending letters by email (PDF) and WhatsApp (short notice) | Done |
 | 5 | Expenses with receipts, yearly budgets per property and category, richer dashboard (spending, budget vs actual, leases ending, monthly chart) | Done |
-| 5b | Maintenance requests, reports with Excel export | Planned |
+| 6 | Tenant documents (private, permission-checked) and maintenance requests with photos, cost-to-expense, dashboard counts | Done |
+| 7 | Reports with Excel export | Planned |
+| 8 | Tenant portal (tenants see their invoices and receipts) | Planned, later |
 | 6 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
 
 ## Decisions made for Phase 3
@@ -34,6 +36,11 @@
 - Alerts go to staff (company email by default), once per lease per stage.
 - Letters are emailed with the PDF attached; the WhatsApp message is a short notice only.
 - The tenant portal is wanted later, not now.
+
+## Decisions made for Phase 6
+- Tenant documents are hidden from the Viewer role; the Accountant can read them.
+- Maintenance costs become expenses by an explicit action, never automatically.
+- Maintenance photos are JPG or PNG; documents also allow PDF and Word.
 
 ## Worth knowing
 - Alerts default to 180 and 120 days (6 and 4 months) before a lease ends, so there is time to send

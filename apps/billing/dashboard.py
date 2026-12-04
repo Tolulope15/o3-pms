@@ -10,7 +10,7 @@ The page also shows (when the user may see them) money spent, a month-by-month c
 rent collected against money spent, leases that are about to end, and spending against budget.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
@@ -20,6 +20,7 @@ from django.utils import timezone
 from apps.company.models import Company
 from apps.expenses.budget import budget_summary
 from apps.expenses.models import Expense
+from apps.maintenance.models import PRIORITY_ORDER, MaintenanceRequest
 from apps.properties.models import Property
 from apps.tenants.expiry import expiring_leases, letter_state
 from apps.tenants.models import RentSchedule
@@ -82,6 +83,7 @@ def build_dashboard(
     row_limit=300,
     include_expenses=True,
     include_leases=True,
+    include_maintenance=True,
 ) -> dict:
     today = today or timezone.localdate()
     year = year or today.year
@@ -152,6 +154,23 @@ def build_dashboard(
             lease.letter_state = letter_state(lease)
             lease.has_letter = lease.increase_notices.exists()
 
+    maintenance = None
+    if include_maintenance:
+        jobs = MaintenanceRequest.objects.for_user(user).active().select_related("property", "unit")
+        if property_id:
+            jobs = jobs.filter(property_id=property_id)
+        jobs = sorted(
+            jobs,
+            key=lambda j: (PRIORITY_ORDER[j.priority], j.due_by or date.max, j.reported_on),
+        )
+        maintenance = {
+            "open": len(jobs),
+            "urgent": sum(1 for j in jobs if j.priority == "urgent"),
+            "overdue": sum(1 for j in jobs if j.due_by and j.due_by < today),
+            "jobs": jobs[:8],
+            "more": max(len(jobs) - 8, 0),
+        }
+
     collected_year = year_total.aggregate(t=Coalesce(Sum("amount"), ZERO))["t"]
     return {
         "today": today,
@@ -163,6 +182,7 @@ def build_dashboard(
         "net_year": None if spent_year is None else collected_year - spent_year,
         "budgets": budgets,
         "ending_leases": ending,
+        "maintenance": maintenance,
         "buckets": buckets,
         "ageing": [{"label": label, **_totals(overdue.filter(q))} for label, q in ageing],
         "collected_month": month_total.aggregate(t=Coalesce(Sum("amount"), ZERO))["t"],

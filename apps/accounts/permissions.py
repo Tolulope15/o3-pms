@@ -49,6 +49,9 @@ ROLE_MATRIX = {
         "expenses.expensecategory": _READ,
         "expenses.expense": _MANAGE,
         "expenses.budget": _READ,
+        "documents.tenantdocument": _READ,
+        "maintenance.maintenancerequest": _READ,
+        "maintenance.maintenancephoto": _READ,
         "company.company": _READ,
     },
     Role.PROPERTY_MANAGER: {
@@ -65,6 +68,9 @@ ROLE_MATRIX = {
         "notifications.notification": _READ,
         "expenses.expense": _ADD_ONLY,
         "expenses.budget": _READ,
+        "documents.tenantdocument": _MANAGE,
+        "maintenance.maintenancerequest": _MANAGE,
+        "maintenance.maintenancephoto": _MANAGE,
     },
     Role.VIEWER: {
         **_READ_ONLY_DATA,
@@ -75,6 +81,8 @@ ROLE_MATRIX = {
         "expenses.expensecategory": _READ,
         "expenses.expense": _READ,
         "expenses.budget": _READ,
+        "maintenance.maintenancerequest": _READ,
+        "maintenance.maintenancephoto": _READ,
     },
 }
 

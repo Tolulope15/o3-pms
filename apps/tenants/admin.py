@@ -5,6 +5,7 @@ from django.urls import reverse
 from apps.accounts.admin_mixins import RoleScopedMixin
 from apps.accounts.models import Role
 from apps.common.format import naira
+from apps.documents.admin import TenantDocumentInline
 
 from .forms import LeaseAdminForm
 from .models import (
@@ -48,7 +49,7 @@ class TenantAdmin(RoleScopedMixin, admin.ModelAdmin):
         "leases__unit__unit_label",
         "leases__unit__property__name",
     )
-    inlines = [LeaseInline]
+    inlines = [LeaseInline, TenantDocumentInline]
 
     def get_queryset(self, request):
         active_leases = Lease.objects.filter(status=LeaseStatus.ACTIVE).select_related(
@@ -70,6 +71,16 @@ class TenantAdmin(RoleScopedMixin, admin.ModelAdmin):
         if not change:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+    def save_formset(self, request, form, formset, change):
+        instances = formset.save(commit=False)
+        for gone in formset.deleted_objects:
+            gone.delete()
+        for obj in instances:
+            if hasattr(obj, "uploaded_by") and not obj.pk:
+                obj.uploaded_by = request.user  # who added the document
+            obj.save()
+        formset.save_m2m()
 
     @admin.display(description="Current unit(s)")
     def current_units(self, obj):

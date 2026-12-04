@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.letters",
     "apps.expenses",
+    "apps.documents",
+    "apps.maintenance",
     "apps.audit",
 ]
 

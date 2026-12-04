@@ -178,6 +178,10 @@ class TestPropertyManagerScoping:
                 "leases-INITIAL_FORMS": "0",
                 "leases-MIN_NUM_FORMS": "0",
                 "leases-MAX_NUM_FORMS": "1000",
+                "documents-TOTAL_FORMS": "0",
+                "documents-INITIAL_FORMS": "0",
+                "documents-MIN_NUM_FORMS": "0",
+                "documents-MAX_NUM_FORMS": "1000",
             },
         )
         assert response.status_code == 302
@@ -383,7 +387,11 @@ class TestInlinePermissionsUseTheParent:
         request = RequestFactory().get("/")
         request.user = manager
         tenant_admin = admin.site._registry[Tenant]
-        (inline,) = [i for i in tenant_admin.get_inline_instances(request, tenant)]
+        (inline,) = [
+            i
+            for i in tenant_admin.get_inline_instances(request, tenant)
+            if i.model._meta.label_lower == "tenants.lease"
+        ]
         assert inline.has_change_permission(request, tenant)
         assert inline.has_add_permission(request, tenant)
         assert not inline.has_delete_permission(request, tenant)  # managers never delete

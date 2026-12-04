@@ -3,8 +3,10 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from apps.billing.views import invoice_pdf, payment_receipt, rent_dashboard
+from apps.documents.views import tenant_document
 from apps.expenses.views import expense_receipt
 from apps.letters.views import increase_notice_docx, increase_notice_pdf
+from apps.maintenance.views import maintenance_photo
 from apps.tenants.views import lease_agreement
 
 admin.site.site_header = "O3 Limited - Property Management"
@@ -16,6 +18,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Tenancy agreements are private: they are only served through this permission-checked view.
     path("leases/<int:pk>/agreement/", lease_agreement, name="lease-agreement"),
+    path("documents/<int:pk>/file/", tenant_document, name="tenant-document"),
+    path("maintenance/photos/<int:pk>/", maintenance_photo, name="maintenance-photo"),
     path("expenses/<int:pk>/receipt/", expense_receipt, name="expense-receipt"),
     path("dashboard/", rent_dashboard, name="rent-dashboard"),
     path("payments/<int:pk>/receipt/", payment_receipt, name="payment-receipt"),

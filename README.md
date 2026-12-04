@@ -1,16 +1,16 @@
 # O3 Limited Property Management System
 
 Django 5 + PostgreSQL 16 + Redis, run with Docker Compose.
-This is **Phase 5** of the technical specification. Phase 1: login and roles, properties, units,
+This is **Phase 6** of the technical specification. Phase 1: login and roles, properties, units,
 tenants, leases, admin data entry, audit log. Phase 2: rent schedule, payments with PDF receipts,
 the rent dashboard, caution deposits, move-out checklists, editable expense categories, company
 details and O3 branding. Phase 3: PDF invoices, a daily reminder job, email and WhatsApp sending
 and a message log. Phase 4: rent-increase letters (PDF and Word, on the O3 letterhead) with a
 tracker. Phase 5: lease-expiry alerts, sending letters by email and WhatsApp, expenses with
-receipts, yearly budgets, and a fuller dashboard.
+receipts, yearly budgets, and a fuller dashboard. Phase 6: tenant documents (ID copies, agreements)
+and maintenance requests.
 
-Not built yet (see `docs/BUILD_PLAN.md`): tenant documents, maintenance requests, reports with
-Excel export, a tenant portal.
+Not built yet (see `docs/BUILD_PLAN.md`): reports with Excel export, a tenant portal.
 
 Setup guides: `docs/EMAIL_SETUP.md` (Gmail) and `docs/WHATSAPP_SETUP.md` (Meta).
 
@@ -58,6 +58,11 @@ editing one.
 
 Expenses: Admin everything; Accountant adds and edits (no delete); Property Manager adds expenses
 for assigned properties; Viewer reads. Budgets: only Admin sets them; everyone else reads.
+
+Tenant documents: Admin everything; Property Manager adds and edits for tenants of their
+properties; Accountant reads; **Viewer sees none** (ID copies are private, like ID numbers).
+Maintenance requests: Admin everything; Property Manager adds and edits for assigned properties;
+Accountant and Viewer read.
 
 Admins have total control of every record (properties, tenants, leases, rent rows, payments,
 deposits, categories). Two things stay locked even for Admins: the audit log (append-only) and
@@ -129,6 +134,23 @@ assigned properties.
 - **Budgets** (Expenses → Budgets) are one amount per property, category and year. The list shows
   spent so far, what is left, and the percentage used. A line turns amber at 80% and red when over
   budget. Spending on a category with no budget shows as "no budget set" on the dashboard.
+- **Tenant documents** (Documents → Tenant documents, or the *Documents* box on a tenant's own
+  page): type (ID, passport, tenancy agreement, guarantor form, reference letter, proof of income,
+  inspection report...), optional title, optional lease, optional expiry date, and the file (PDF,
+  photo or Word, up to 10 MB). The system checks that a ".pdf" really is a PDF. Files are stored
+  under random names, are never served from a public address, and open only through a
+  permission-checked link, limited to the user's own properties. PDFs and photos open in the
+  browser; Word files download. The list can be filtered to expired IDs or IDs expiring soon. A
+  tenant who has documents cannot be deleted until the documents are removed.
+- **Maintenance requests** (Maintenance → Maintenance requests): property, optional unit (empty
+  means a common area), title, description, kind (plumbing, electrical, generator and power,
+  security, structure...), priority (low to urgent), status (Open, In progress, Waiting, Fixed,
+  Cancelled), who reported it, who is assigned (contractor or staff), a fix-by date, notes and
+  photos. The list shows active jobs first, most urgent on top, and marks overdue ones. Marking a
+  job *Fixed* stamps the date. Enter the **cost**, then use the action *Record the cost of selected
+  fixed requests as an expense*: it creates an expense (in the job's budget category, default
+  Repairs and maintenance) so the money counts against the budget; add the receipt on that
+  expense. A job is only recorded once. The dashboard shows open, urgent and overdue jobs.
 - **Dashboard** (button on the home page): rent collected and owing, money spent, collected less
   spent, leases ending soon, a month-by-month chart of rent collected against money spent, and
   budget against spending for the chosen year, filtered by property. People only see their own

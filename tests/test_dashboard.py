@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -288,3 +288,47 @@ class TestOverview:
         self.spend(ikoyi, repairs, "7654321", date.today())
         page = login(manager).get(reverse("rent-dashboard"))
         assert page.status_code == 200 and b"7,654,321" not in page.content
+
+
+class TestMaintenanceOnTheDashboard:
+    def test_counts_and_order(self, admin_user, lekki, ikoyi):
+        from apps.maintenance.models import MaintenanceRequest, Priority, RequestStatus
+
+        late = TODAY - timedelta(days=2)
+        MaintenanceRequest.objects.create(
+            property=lekki, title="Normal", priority=Priority.NORMAL, reported_on=TODAY
+        )
+        MaintenanceRequest.objects.create(
+            property=lekki,
+            title="Urgent late",
+            priority=Priority.URGENT,
+            reported_on=late - timedelta(days=3),
+            due_by=late,
+        )
+        MaintenanceRequest.objects.create(
+            property=ikoyi, title="Done", status=RequestStatus.DONE, reported_on=TODAY
+        )
+        data = build_dashboard(admin_user, today=TODAY)["maintenance"]
+        assert (data["open"], data["urgent"], data["overdue"]) == (2, 1, 1)
+        assert [j.title for j in data["jobs"]] == ["Urgent late", "Normal"]
+
+    def test_a_manager_sees_only_their_jobs_and_the_part_can_be_left_out(
+        self, manager, lekki, ikoyi
+    ):
+        from apps.maintenance.models import MaintenanceRequest
+
+        MaintenanceRequest.objects.create(property=lekki, title="Mine", reported_on=TODAY)
+        MaintenanceRequest.objects.create(property=ikoyi, title="Theirs", reported_on=TODAY)
+        assert build_dashboard(manager, today=TODAY)["maintenance"]["open"] == 1
+        assert (
+            build_dashboard(manager, today=TODAY, include_maintenance=False)["maintenance"] is None
+        )
+
+    def test_the_page_shows_it(self, login, admin_user, lekki):
+        from apps.maintenance.models import MaintenanceRequest
+
+        MaintenanceRequest.objects.create(
+            property=lekki, title="Gate motor broken", reported_on=date.today()
+        )
+        page = login(admin_user).get(reverse("rent-dashboard"))
+        assert b"Gate motor broken" in page.content and b"open job" in page.content

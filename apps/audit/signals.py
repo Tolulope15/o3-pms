@@ -33,6 +33,8 @@ AUDITED_MODELS = [
     "expenses.ExpenseCategory",
     "expenses.Expense",
     "expenses.Budget",
+    "documents.TenantDocument",
+    "maintenance.MaintenanceRequest",
     "company.Company",
 ]
 # Bookkeeping fields that change on every save or login and would only add noise.

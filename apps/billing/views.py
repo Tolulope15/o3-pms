@@ -21,17 +21,20 @@ def rent_dashboard(request):
     year = int(raw_year) if raw_year.isdigit() and 2000 <= int(raw_year) <= 2100 else None
     show_expenses = has_role_perm(request.user, VIEW, "expenses.expense")
     show_leases = has_role_perm(request.user, VIEW, "tenants.lease")
+    show_maintenance = has_role_perm(request.user, VIEW, "maintenance.maintenancerequest")
     context = {
         **admin.site.each_context(request),
         "title": "Dashboard",
         "show_expenses": show_expenses,
         "show_leases": show_leases,
+        "show_maintenance": show_maintenance,
         **build_dashboard(
             request.user,
             property_id=property_id,
             year=year,
             include_expenses=show_expenses,
             include_leases=show_leases,
+            include_maintenance=show_maintenance,
         ),
     }
     return render(request, "billing/dashboard.html", context)
