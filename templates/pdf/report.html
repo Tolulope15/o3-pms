@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ report.title }}</title>
+<style>
+  @page { size: A4 {% if wide %}landscape{% endif %}; margin: 14mm 12mm 16mm 12mm;
+          @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #777; }
+          @bottom-left { content: "{{ company.name|escapejs }} · produced {{ produced|date:'j M Y H:i' }}"; font-size: 8pt; color: #777; } }
+  body { font-family: "Carlito", "DejaVu Sans", Arial, sans-serif; font-size: {% if wide %}8.5pt{% else %}10pt{% endif %}; color: #222; }
+  .head { display: flex; align-items: center; border-bottom: 3px solid #c7da30; padding-bottom: 8px; margin-bottom: 12px; }
+  .head img { width: 46px; height: 46px; margin-right: 12px; }
+  .head .co { font-size: 11pt; font-weight: bold; color: #1f2835; }
+  h1 { font-size: 16pt; margin: 0 0 2px; color: #1f2835; }
+  .sub { color: #555; margin: 0 0 12px; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #1f2835; color: #fff; text-align: left; padding: 5px 6px; font-size: 8pt; text-transform: uppercase; letter-spacing: .4px; }
+  td { padding: 4px 6px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+  th.num, td.num { text-align: right; white-space: nowrap; }
+  tr.total td { font-weight: bold; background: #e8eef4; border-top: 2px solid #1f2835; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .note { font-size: 8.5pt; color: #666; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+  <div class="head"><img src="{{ logo_uri }}" alt=""><div class="co">{{ company.name }}</div></div>
+  <h1>{{ report.title }}</h1>
+  <p class="sub">{{ report.subtitle }}</p>
+  <table>
+    <thead><tr>{% for label, num in table.headers %}<th{% if num %} class="num"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in table.rows %}
+      <tr>{% for text, num in row %}<td{% if num %} class="num"{% endif %}>{{ text }}</td>{% endfor %}</tr>
+      {% empty %}
+      <tr><td colspan="{{ table.headers|length }}">Nothing to show for these filters.</td></tr>
+      {% endfor %}
+      {% if table.totals and table.rows %}
+      <tr class="total">{% for text, num in table.totals %}<td{% if num %} class="num"{% endif %}>{{ text }}</td>{% endfor %}</tr>
+      {% endif %}
+    </tbody>
+  </table>
+  {% for note in report.notes %}<p class="note">{{ note }}</p>{% endfor %}
+</body>
+</html>

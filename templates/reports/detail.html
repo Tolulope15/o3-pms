@@ -1,0 +1,64 @@
+{% extends "admin/base_site.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .r-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 6px 0 16px; }
+  .r-filters label { display: block; font-size: 12px; color: var(--body-quiet-color); margin-bottom: 2px; }
+  .r-actions { margin: 0 0 14px; }
+  .r-actions a { margin-right: 8px; }
+  table.r-table { width: 100%; border-collapse: collapse; }
+  table.r-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; padding: 8px; background: var(--darkened-bg); }
+  table.r-table td { padding: 7px 8px; border-bottom: 1px solid var(--hairline-color); vertical-align: top; }
+  table.r-table .num { text-align: right; white-space: nowrap; }
+  table.r-table tr.total td { font-weight: 700; border-top: 2px solid var(--body-fg); background: var(--darkened-bg); }
+  .r-wrap { overflow-x: auto; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'reports' %}">Reports</a> &rsaquo; {{ spec.title }}</div>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <form method="get" class="r-filters">
+    <div><label for="property">Property</label>
+      <select name="property" id="property">
+        <option value="">All properties</option>
+        {% for p in properties %}<option value="{{ p.pk }}" {% if params.property and p.pk == params.property.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select></div>
+    {% if "range" in spec.needs %}
+    <div><label for="start">From</label><input type="date" name="start" id="start" value="{{ params.start|date:'Y-m-d' }}"></div>
+    <div><label for="end">To</label><input type="date" name="end" id="end" value="{{ params.end|date:'Y-m-d' }}"></div>
+    {% endif %}
+    {% if "year" in spec.needs %}
+    <div><label for="year">Year</label>
+      <select name="year" id="year">{% for y in years %}<option value="{{ y }}" {% if y == params.year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+    {% endif %}
+    {% if "days" in spec.needs %}
+    <div><label for="days">Ending within (days)</label><input type="number" name="days" id="days" min="1" max="1000" value="{{ params.days }}" style="width:90px"></div>
+    {% endif %}
+    <div><button type="submit" class="button">Show</button></div>
+  </form>
+  {% if swapped %}<p class="help">The "from" date was after the "to" date, so they were swapped.</p>{% endif %}
+
+  <p class="r-actions">
+    <a class="button" href="?{{ query }}{% if query %}&{% endif %}format=xlsx">Download Excel</a>
+    <a class="button" href="?{{ query }}{% if query %}&{% endif %}format=pdf">Download PDF</a>
+    <span class="help">{{ report.subtitle }}</span>
+  </p>
+
+  <div class="r-wrap">
+  <table class="r-table">
+    <thead><tr>{% for label, num in table.headers %}<th{% if num %} class="num"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in table.rows %}
+      <tr>{% for text, num in row %}<td{% if num %} class="num"{% endif %}>{{ text }}</td>{% endfor %}</tr>
+      {% empty %}
+      <tr><td colspan="{{ table.headers|length }}">Nothing to show for these filters.</td></tr>
+      {% endfor %}
+      {% if table.totals and table.rows %}
+      <tr class="total">{% for text, num in table.totals %}<td{% if num %} class="num"{% endif %}>{{ text }}</td>{% endfor %}</tr>
+      {% endif %}
+    </tbody>
+  </table>
+  </div>
+  {% if table.count > table.shown %}<p class="help">Showing the first {{ limit }} of {{ table.count }} rows. Download the Excel file for all of them. The total includes every row.</p>{% endif %}
+  {% for note in report.notes %}<p class="help">{{ note }}</p>{% endfor %}
+</div>
+{% endblock %}

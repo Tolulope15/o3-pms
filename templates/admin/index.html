@@ -1,8 +1,11 @@
 {% extends "admin/index.html" %}
 
 {% block content %}
-{% if can_view_rent_dashboard %}
-<p class="o3-dashboard-link"><a class="button" href="{% url 'rent-dashboard' %}">Open the dashboard</a></p>
+{% if can_view_rent_dashboard or can_view_reports %}
+<p class="o3-dashboard-link">
+  {% if can_view_rent_dashboard %}<a class="button" href="{% url 'rent-dashboard' %}">Open the dashboard</a>{% endif %}
+  {% if can_view_reports %}<a class="button" href="{% url 'reports' %}">Reports (Excel and PDF)</a>{% endif %}
+</p>
 {% endif %}
 {{ block.super }}
 {% endblock %}

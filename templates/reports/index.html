@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Reports</div>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <p class="help">Each report can be viewed here and downloaded as Excel or PDF. You only see figures for the properties you look after.</p>
+  <table class="o3-table" style="width:100%">
+    <thead><tr><th>Report</th><th>What it shows</th></tr></thead>
+    <tbody>
+      {% for r in reports %}
+      <tr><td><a href="{% url 'report' r.slug %}"><strong>{{ r.title }}</strong></a></td><td>{{ r.description }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

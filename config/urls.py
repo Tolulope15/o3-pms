@@ -7,6 +7,7 @@ from apps.documents.views import tenant_document
 from apps.expenses.views import expense_receipt
 from apps.letters.views import increase_notice_docx, increase_notice_pdf
 from apps.maintenance.views import maintenance_photo
+from apps.reports.views import report_detail, report_index
 from apps.tenants.views import lease_agreement
 
 admin.site.site_header = "O3 Limited - Property Management"
@@ -18,6 +19,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Tenancy agreements are private: they are only served through this permission-checked view.
     path("leases/<int:pk>/agreement/", lease_agreement, name="lease-agreement"),
+    path("reports/", report_index, name="reports"),
+    path("reports/<slug:slug>/", report_detail, name="report"),
     path("documents/<int:pk>/file/", tenant_document, name="tenant-document"),
     path("maintenance/photos/<int:pk>/", maintenance_photo, name="maintenance-photo"),
     path("expenses/<int:pk>/receipt/", expense_receipt, name="expense-receipt"),

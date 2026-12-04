@@ -1,16 +1,16 @@
 # O3 Limited Property Management System
 
 Django 5 + PostgreSQL 16 + Redis, run with Docker Compose.
-This is **Phase 6** of the technical specification. Phase 1: login and roles, properties, units,
+This is **Phase 7** of the technical specification. Phase 1: login and roles, properties, units,
 tenants, leases, admin data entry, audit log. Phase 2: rent schedule, payments with PDF receipts,
 the rent dashboard, caution deposits, move-out checklists, editable expense categories, company
 details and O3 branding. Phase 3: PDF invoices, a daily reminder job, email and WhatsApp sending
 and a message log. Phase 4: rent-increase letters (PDF and Word, on the O3 letterhead) with a
 tracker. Phase 5: lease-expiry alerts, sending letters by email and WhatsApp, expenses with
 receipts, yearly budgets, and a fuller dashboard. Phase 6: tenant documents (ID copies, agreements)
-and maintenance requests.
+and maintenance requests. Phase 7: reports, viewable and downloadable as Excel or PDF.
 
-Not built yet (see `docs/BUILD_PLAN.md`): reports with Excel export, a tenant portal.
+Not built yet (see `docs/BUILD_PLAN.md`): a tenant portal.
 
 Setup guides: `docs/EMAIL_SETUP.md` (Gmail) and `docs/WHATSAPP_SETUP.md` (Meta).
 
@@ -151,6 +151,15 @@ assigned properties.
   fixed requests as an expense*: it creates an expense (in the job's budget category, default
   Repairs and maintenance) so the money counts against the budget; add the receipt on that
   expense. A job is only recorded once. The dashboard shows open, urgent and overdue jobs.
+- **Reports** (button on the home page, "Reports (Excel and PDF)"). Pick a report, set the
+  filters (property, dates or year) and click *Show*; then *Download Excel* or *Download PDF*.
+  Available: Rent collected, Rent owing (arrears), Occupancy, Rent roll, Leases ending soon,
+  Expenses, Expenses by category, Budget against spending, Maintenance jobs. People only get
+  reports they have access to and only for their own properties (a Property Manager has no
+  payment access, so no rent-collected report). The web page shows the first 1000 rows; the Excel
+  file has all of them. Excel files hold real numbers and dates (so you can add them up and sort),
+  and text is always stored as text, so a name can never run as a formula. Rent collected leaves
+  out opening balances. Downloads are noted in the server log.
 - **Dashboard** (button on the home page): rent collected and owing, money spent, collected less
   spent, leases ending soon, a month-by-month chart of rent collected against money spent, and
   budget against spending for the chosen year, filtered by property. People only see their own

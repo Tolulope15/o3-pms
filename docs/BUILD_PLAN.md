@@ -10,7 +10,7 @@
 | 4b | Lease-expiry alerts (180/120 days to staff), sending letters by email (PDF) and WhatsApp (short notice) | Done |
 | 5 | Expenses with receipts, yearly budgets per property and category, richer dashboard (spending, budget vs actual, leases ending, monthly chart) | Done |
 | 6 | Tenant documents (private, permission-checked) and maintenance requests with photos, cost-to-expense, dashboard counts | Done |
-| 7 | Reports with Excel export | Planned |
+| 7 | Reports (9) with Excel and PDF export | Done |
 | 8 | Tenant portal (tenants see their invoices and receipts) | Planned, later |
 | 6 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
 
@@ -36,6 +36,13 @@
 - Alerts go to staff (company email by default), once per lease per stage.
 - Letters are emailed with the PDF attached; the WhatsApp message is a short notice only.
 - The tenant portal is wanted later, not now.
+
+## Decisions made for Phase 7
+- One report definition drives the web page, the Excel file and the PDF, so they always agree.
+- A report is visible only to roles that can view the underlying records, and is scoped to the
+  user's properties.
+- Not included yet: caution-deposit position and move-out reports, charts in reports, scheduled
+  emailing of reports.
 
 ## Decisions made for Phase 6
 - Tenant documents are hidden from the Viewer role; the Accountant can read them.
