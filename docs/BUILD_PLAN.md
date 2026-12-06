@@ -12,7 +12,8 @@
 | 6 | Tenant documents (private, permission-checked) and maintenance requests with photos, cost-to-expense, dashboard counts | Done |
 | 7 | Reports (9) with Excel and PDF export | Done |
 | 8 | Tenant portal: own login, rent and invoices, payments and receipts, lease and letters, fault reporting | Done |
-| 9 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
+| 9 | Hardening: two-factor login for Admin and Accountant, daily backups with restore, sign-in lock, health check, load check | Done |
+| 10 | Online card payments; production hosting set-up | Planned (needs a payment provider and a host chosen) |
 
 ## Decisions made for Phase 3
 - Email and WhatsApp together; WhatsApp through Meta's Cloud API (Twilio is the fallback if Meta
@@ -76,3 +77,13 @@
   staff-only.
 - Fault reports from the portal land in Maintenance as normal jobs, limited to 5 a day per tenant.
 - Not included yet: online card payment, tenant self-service profile changes.
+
+## Decisions made for Phase 9
+- Two-factor with an authenticator app for Admin and Accountant (and any superuser). Property
+  Manager and Viewer use a password only. Ten recovery codes; an Admin can reset someone.
+- Tenants cannot edit their own details in the portal. What the office recorded is what is used.
+- Backups: a daily database dump and uploads archive in `./backups`, 30 days kept, optional
+  passphrase encryption, with a restore command and a warning on the Admin home page if they stop.
+  Off-computer copies are left to the owner (see docs/OPERATIONS.md).
+- Ten wrong passwords lock a username for 15 minutes (shared through Redis).
+- Not done: a production compose file with HTTPS (depends on where it will be hosted).

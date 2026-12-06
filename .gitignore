@@ -8,3 +8,4 @@ staticfiles/
 .ruff_cache/
 .venv/
 venv/
+backups/

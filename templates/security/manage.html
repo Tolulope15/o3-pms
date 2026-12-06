@@ -1,0 +1,14 @@
+{% extends "security/base.html" %}
+{% block title %}Two-factor sign-in | O3 Limited{% endblock %}
+{% block panel %}
+<h1>Two-factor sign-in</h1>
+<p>Status: <strong>On</strong>. You have <strong>{{ remaining }}</strong> recovery code{{ remaining|pluralize }} left.</p>
+<h2>Make new recovery codes</h2>
+<p>This cancels the old ones. Enter a current code from your app to confirm.</p>
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <p>{{ form.code }}</p>
+  <p><input type="submit" value="Make new recovery codes" class="default"></p>
+</form>
+<p><a href="{% url 'admin:index' %}">Back to the dashboard</a></p>
+{% endblock %}

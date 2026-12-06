@@ -25,3 +25,7 @@
   background: #00aeef; color: #00293a; font-weight: 600; text-decoration: none;
 }
 .o3-dashboard-link a.button:hover { background: #33c0f3; }
+
+.o3-backup { margin: 0 0 14px; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+.o3-backup-ok { background: #e8f6ec; color: #1d5b2f; }
+.o3-backup-bad { background: #fde8e8; color: #8a1c1c; font-weight: 600; }

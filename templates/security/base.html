@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% block bodyclass %}login{% endblock %}
+{% block usertools %}
+<div id="user-tools">
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+</div>
+{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content %}
+<div id="content-main" style="max-width:520px;margin:30px auto;">
+{% block panel %}{% endblock %}
+</div>
+{% endblock %}

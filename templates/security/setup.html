@@ -1,0 +1,19 @@
+{% extends "security/base.html" %}
+{% block title %}Set up two-factor sign-in | O3 Limited{% endblock %}
+{% block panel %}
+<h1>Set up two-factor sign-in</h1>
+<p>Your role needs a second step when signing in. It takes about a minute.</p>
+<ol>
+  <li>Install an authenticator app on your phone (Google Authenticator or Microsoft Authenticator).</li>
+  <li>In the app, choose to add an account and scan this picture.</li>
+</ol>
+<div style="width:220px;max-width:100%;background:#fff;padding:8px;border-radius:6px;">{{ qr }}</div>
+<p class="help">Cannot scan? Choose "enter a setup key" in the app and type: <code>{{ secret }}</code></p>
+<ol start="3"><li>Type the 6-digit code the app now shows.</li></ol>
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <p>{{ form.code }}</p>
+  <p><input type="submit" value="Turn on two-factor" class="default"></p>
+</form>
+{% endblock %}

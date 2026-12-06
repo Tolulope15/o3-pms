@@ -15,6 +15,37 @@ services:
   redis:
     image: redis:7-alpine
 
+  # Daily backup of the database and uploaded files into ./backups (see docs/OPERATIONS.md).
+  # Copy that folder somewhere else too: a backup on the same computer is not enough.
+  backup:
+    image: postgres:16
+    env_file: .env
+    environment:
+      TZ: Africa/Lagos
+    entrypoint: ["sh", "/scripts/backup.sh", "loop"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+      - media:/media:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Only used to put a backup back: docker compose run --rm restore <db file> [<media file>]
+  restore:
+    image: postgres:16
+    profiles: ["restore"]
+    env_file: .env
+    entrypoint: ["sh", "/scripts/restore.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups:ro
+      - media:/media
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     build:
       context: .
@@ -27,6 +58,12 @@ services:
              gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --reload"
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u, sys; sys.exit(0 if u.urlopen(u.Request('http://127.0.0.1:8000/healthz', headers={'Host': 'localhost'})).status == 200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
     volumes:
       - .:/app
       - media:/app/media

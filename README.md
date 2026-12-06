@@ -1,7 +1,7 @@
 # O3 Limited Property Management System
 
 Django 5 + PostgreSQL 16 + Redis, run with Docker Compose.
-This is **Phase 8** of the technical specification. Phase 1: login and roles, properties, units,
+This is **Phase 9** of the technical specification. Phase 1: login and roles, properties, units,
 tenants, leases, admin data entry, audit log. Phase 2: rent schedule, payments with PDF receipts,
 the rent dashboard, caution deposits, move-out checklists, editable expense categories, company
 details and O3 branding. Phase 3: PDF invoices, a daily reminder job, email and WhatsApp sending
@@ -9,7 +9,9 @@ and a message log. Phase 4: rent-increase letters (PDF and Word, on the O3 lette
 tracker. Phase 5: lease-expiry alerts, sending letters by email and WhatsApp, expenses with
 receipts, yearly budgets, and a fuller dashboard. Phase 6: tenant documents (ID copies, agreements)
 and maintenance requests. Phase 7: reports, viewable and downloadable as Excel or PDF. Phase 8: a tenant portal at `/portal/` (invoices, payments, receipts, lease,
-fault reporting). See `docs/BUILD_PLAN.md` for what is next.
+fault reporting). Phase 9: two-factor sign-in for Admin and
+Accountant, daily backups with restore, sign-in lock, health check and a load-check script (see
+`docs/OPERATIONS.md`). See `docs/BUILD_PLAN.md` for what is next.
 
 Setup guides: `docs/EMAIL_SETUP.md` (Gmail) and `docs/WHATSAPP_SETUP.md` (Meta).
 

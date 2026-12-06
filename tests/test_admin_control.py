@@ -29,7 +29,9 @@ pytestmark = pytest.mark.django_db
 # Immutable by design, or protected because other records depend on them.
 APPEND_ONLY = {"audit.auditlog"}
 NOT_DELETABLE = {"company.company"}
-INTERNAL_COUNTERS = {"billing.numbersequence"}
+# Not shown in the admin on purpose: the sequence counters, and the two-factor secrets (people
+# manage those through the sign-in pages, and an Admin can only reset them from the user list).
+INTERNAL_COUNTERS = {"billing.numbersequence", "accounts.twofactor"}
 # Written by the system: nobody adds or edits entries, but an Admin can clear old ones out.
 SYSTEM_LOG = {"notifications.notification", "notifications.leasealert"}
 OUR_APPS = {

@@ -1,0 +1,11 @@
+{% extends "security/base.html" %}
+{% block title %}Your recovery codes | O3 Limited{% endblock %}
+{% block panel %}
+<h1>Save your recovery codes</h1>
+<p>If you lose your phone, each of these codes lets you sign in once. They are shown <strong>only now</strong>.
+Write them down or save them in a safe place, apart from your phone.</p>
+<ul style="font-family:monospace;font-size:1.2em;list-style:none;padding:0;columns:2;">
+  {% for code in codes %}<li>{{ code }}</li>{% endfor %}
+</ul>
+<p><a class="button default" href="{{ next }}" style="display:inline-block;padding:8px 16px;">I have saved them, continue</a></p>
+{% endblock %}

@@ -2,7 +2,9 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from apps.accounts.views import two_factor, two_factor_manage, two_factor_setup
 from apps.billing.views import invoice_pdf, payment_receipt, rent_dashboard
+from apps.common.health import healthz
 from apps.documents.views import tenant_document
 from apps.expenses.views import expense_receipt
 from apps.letters.views import increase_notice_docx, increase_notice_pdf
@@ -17,6 +19,10 @@ admin.site.index_title = "Dashboard"
 urlpatterns = [
     path("", RedirectView.as_view(url="/admin/", permanent=False)),
     path("admin/", admin.site.urls),
+    path("healthz", healthz, name="healthz"),
+    path("security/two-factor/", two_factor, name="two-factor"),
+    path("security/two-factor/setup/", two_factor_setup, name="two-factor-setup"),
+    path("security/two-factor/manage/", two_factor_manage, name="two-factor-manage"),
     path("portal/", include("apps.portal.urls")),
     # Tenancy agreements are private: they are only served through this permission-checked view.
     path("leases/<int:pk>/agreement/", lease_agreement, name="lease-agreement"),

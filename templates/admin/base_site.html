@@ -19,3 +19,8 @@
 {% endblock %}
 
 {% block nav-global %}{% endblock %}
+
+{% block userlinks %}
+{% if user.is_authenticated and two_factor_required %}<a href="{% url 'two-factor-manage' %}">Two-factor</a> /{% endif %}
+{{ block.super }}
+{% endblock %}

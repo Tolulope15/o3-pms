@@ -51,3 +51,22 @@ class User(AbstractUser):
         # what they can do is decided by their role, not by this flag.
         self.is_staff = True
         super().save(*args, **kwargs)
+
+
+class TwoFactor(models.Model):
+    """A person's authenticator-app login step (time-based one-time codes).
+
+    Not registered in the admin on purpose: it holds the secret that makes the codes.
+    """
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_step = models.BigIntegerField(default=0)  # a code can only be used once
+    recovery_hashes = models.JSONField(default=list)
+    failed = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"Two-factor for {self.user}"

@@ -1,6 +1,9 @@
 {% extends "admin/index.html" %}
 
 {% block content %}
+{% if backup_status %}
+<p class="o3-backup {% if backup_status.ok %}o3-backup-ok{% else %}o3-backup-bad{% endif %}">{{ backup_status.message }}</p>
+{% endif %}
 {% if can_view_rent_dashboard or can_view_reports %}
 <p class="o3-dashboard-link">
   {% if can_view_rent_dashboard %}<a class="button" href="{% url 'rent-dashboard' %}">Open the dashboard</a>{% endif %}
