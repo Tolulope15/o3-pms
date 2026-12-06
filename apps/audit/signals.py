@@ -35,10 +35,21 @@ AUDITED_MODELS = [
     "expenses.Budget",
     "documents.TenantDocument",
     "maintenance.MaintenanceRequest",
+    "portal.PortalAccount",
     "company.Company",
 ]
 # Bookkeeping fields that change on every save or login and would only add noise.
-EXCLUDED_FIELDS = {"last_login", "created_at", "updated_at"}
+EXCLUDED_FIELDS = {
+    "last_login",
+    "created_at",
+    "updated_at",
+    # portal sign-in bookkeeping: changes on every login attempt or link, so only noise
+    "failed_logins",
+    "locked_until",
+    "token_hash",
+    "token_expires",
+    "token_issued_at",
+}
 # Changes are logged, but the values are never copied into the log.
 HIDDEN_FIELDS = {"password", "id_number"}
 HIDDEN = "[hidden]"

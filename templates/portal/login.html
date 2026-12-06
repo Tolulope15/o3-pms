@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="narrow panel">
+  <h1>Sign in</h1>
+  {% if request.GET.done %}<div class="msg good">Your password is saved. You can sign in now.</div>{% endif %}
+  {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
+  <form method="post" class="stack" novalidate>{% csrf_token %}
+    {{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}
+    {{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}
+    <p><button class="btn" type="submit">Sign in</button></p>
+  </form>
+  <p class="quiet"><a href="{% url 'portal:forgot' %}">Forgot your password?</a></p>
+  <p class="help">New here? Your landlord's office sends you an email invitation to choose a password.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "portal/base.html" %}
+{% load naira %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1>Welcome, {{ tenant.full_name }}</h1>
+<div class="cards">
+  <div class="card {% if summary.overdue_count %}alert{% endif %}">
+    <div class="label">Overdue</div>
+    <div class="value">{{ summary.overdue|naira }}</div>
+    <div class="sub">{% if summary.overdue_count %}{{ summary.overdue_count }} rent payment{{ summary.overdue_count|pluralize }} past the due date{% else %}Nothing overdue. Thank you.{% endif %}</div>
+  </div>
+  <div class="card">
+    <div class="label">Next rent due</div>
+    {% if summary.next_row %}
+      <div class="value">{{ summary.next_row.balance|naira }}</div>
+      <div class="sub">on {{ summary.next_row.due_date|date:"j F Y" }}</div>
+    {% else %}
+      <div class="value">–</div><div class="sub">Nothing coming up</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="label">Your home</div>
+    {% if lease %}
+      <div class="value" style="font-size:1.15rem">{{ lease.unit.unit_label }}, {{ lease.unit.property.name }}</div>
+      <div class="sub">Lease ends {{ lease.end_date|date:"j F Y" }}</div>
+    {% else %}
+      <div class="value">–</div><div class="sub">No active lease</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if summary.overdue_count or summary.next_row %}
+<div class="panel">
+  <strong>How to pay</strong>
+  {% if company.bank_name or company.account_number %}
+    <p style="margin:6px 0 0">Pay into <strong>{{ company.account_name|default:company.name }}</strong>, {{ company.bank_name }}, account number <strong>{{ company.account_number }}</strong>. Put your invoice number as the reference, and keep your receipt. Your receipt appears under Payments once we record your payment.</p>
+  {% else %}
+    <p style="margin:6px 0 0">Please contact the office for payment details.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<h2>Recent payments</h2>
+{% if recent_payments %}
+<div class="tablewrap"><table>
+  <tr><th>Date</th><th class="num">Amount</th><th>Receipt</th></tr>
+  {% for p in recent_payments %}
+  <tr><td>{{ p.paid_on|date:"j M Y" }}</td><td class="num">{{ p.amount|naira }}</td>
+      <td>{% if p.receipt_number %}<a href="{% url 'portal:receipt-pdf' p.pk %}">{{ p.receipt_number }}</a>{% else %}<span class="quiet">Opening balance</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+<p><a href="{% url 'portal:payments' %}">All payments</a></p>
+{% else %}<p class="quiet">No payments recorded yet.</p>{% endif %}
+
+{% if open_faults %}
+<h2>Problems you reported</h2>
+<div class="tablewrap"><table>
+  <tr><th>Ref</th><th>Problem</th><th>Status</th></tr>
+  {% for f in open_faults %}<tr><td>{{ f.reference }}</td><td>{{ f.title }}</td><td><span class="pill warn">{{ f.get_status_display }}</span></td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

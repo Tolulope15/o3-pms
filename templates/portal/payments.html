@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% load naira %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1>
+<div class="cards"><div class="card"><div class="label">Total paid</div><div class="value">{{ total_paid|naira }}</div></div></div>
+{% if payments %}
+<div class="tablewrap"><table>
+  <tr><th>Date</th><th>For</th><th>Method</th><th class="num">Amount</th><th>Receipt</th></tr>
+  {% for p in payments %}
+  <tr>
+    <td>{{ p.paid_on|date:"j M Y" }}</td>
+    <td>{{ p.schedule.lease.unit.unit_label }}, rent due {{ p.schedule.due_date|date:"j M Y" }}</td>
+    <td>{{ p.get_method_display }}</td>
+    <td class="num">{{ p.amount|naira }}</td>
+    <td>{% if p.receipt_number and p.method != "opening" %}<a href="{% url 'portal:receipt-pdf' p.pk %}">{{ p.receipt_number }}</a>{% else %}<span class="quiet">–</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="quiet">No payments recorded yet.</p>{% endif %}
+{% endblock %}

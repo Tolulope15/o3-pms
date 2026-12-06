@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<div class="narrow panel" style="max-width:600px">
+  <h1>Report a problem</h1>
+  {{ form.non_field_errors }}
+  <form method="post" class="stack" novalidate>{% csrf_token %}
+    {% for field in form %}
+      {{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+    {% endfor %}
+    <p><button class="btn" type="submit">Send</button> <a href="{% url 'portal:faults' %}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

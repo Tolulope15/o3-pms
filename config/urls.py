@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from django.views.generic import RedirectView
 
 from apps.billing.views import invoice_pdf, payment_receipt, rent_dashboard
@@ -17,6 +17,7 @@ admin.site.index_title = "Dashboard"
 urlpatterns = [
     path("", RedirectView.as_view(url="/admin/", permanent=False)),
     path("admin/", admin.site.urls),
+    path("portal/", include("apps.portal.urls")),
     # Tenancy agreements are private: they are only served through this permission-checked view.
     path("leases/<int:pk>/agreement/", lease_agreement, name="lease-agreement"),
     path("reports/", report_index, name="reports"),

@@ -1,9 +1,11 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Prefetch
 from django.urls import reverse
 
 from apps.accounts.admin_mixins import RoleScopedMixin
 from apps.accounts.models import Role
+from apps.accounts.permissions import CHANGE, has_role_perm
 from apps.common.format import naira
 from apps.documents.admin import TenantDocumentInline
 
@@ -39,8 +41,9 @@ class LeaseInline(RoleScopedMixin, admin.TabularInline):
 
 @admin.register(Tenant)
 class TenantAdmin(RoleScopedMixin, admin.ModelAdmin):
-    list_display = ("full_name", "phone", "email", "current_units")
+    list_display = ("full_name", "phone", "email", "current_units", "portal_access")
     list_filter = (("leases__unit__property", admin.RelatedOnlyFieldListFilter),)
+    actions = ["invite_to_portal", "switch_off_portal"]
     search_fields = (
         "full_name",
         "phone",
@@ -58,8 +61,56 @@ class TenantAdmin(RoleScopedMixin, admin.ModelAdmin):
         return (
             super()
             .get_queryset(request)
+            .select_related("portal_account")
             .prefetch_related(Prefetch("leases", queryset=active_leases, to_attr="active_leases"))
         )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        # Giving a tenant access to their money details is a change to their record.
+        if not has_role_perm(request.user, CHANGE, "tenants.tenant"):
+            actions.pop("invite_to_portal", None)
+            actions.pop("switch_off_portal", None)
+        return actions
+
+    @admin.action(description="Invite to the tenant portal (emails them a link)")
+    def invite_to_portal(self, request, queryset):
+        if not has_role_perm(request.user, CHANGE, "tenants.tenant"):
+            raise PermissionDenied
+        from apps.portal.service import CannotInvite, invite
+
+        for tenant in queryset:
+            try:
+                account, link, outcome = invite(tenant, request.user)
+            except CannotInvite as exc:
+                self.message_user(request, str(exc), messages.WARNING)
+                continue
+            if outcome.ok:
+                self.message_user(
+                    request, f"Invitation emailed to {account.email}.", messages.SUCCESS
+                )
+            else:
+                # Email is not set up (or failed): staff can pass the link on themselves.
+                self.message_user(
+                    request,
+                    f"{tenant.full_name}'s portal login is ready, but the email was not sent "
+                    f"({outcome.detail}) Give them this link yourself (valid for 7 days): {link}",
+                    messages.WARNING,
+                )
+
+    @admin.action(description="Switch off tenant portal access")
+    def switch_off_portal(self, request, queryset):
+        if not has_role_perm(request.user, CHANGE, "tenants.tenant"):
+            raise PermissionDenied
+        from apps.portal.service import switch_off
+
+        done = sum(1 for tenant in queryset if switch_off(tenant))
+        self.message_user(request, f"Portal access switched off for {done} tenant(s).")
+
+    @admin.display(description="Portal")
+    def portal_access(self, obj):
+        account = getattr(obj, "portal_account", None)
+        return account.state if account else "Not invited"
 
     def get_exclude(self, request, obj=None):
         # Data minimisation (Nigeria Data Protection Act 2023): Viewers never see ID numbers.

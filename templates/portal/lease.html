@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+{% load naira %}
+{% block title %}My lease{% endblock %}
+{% block content %}
+<h1>My lease</h1>
+{% for l in leases %}
+<div class="panel">
+  <h2 style="margin-top:0">{{ l.unit.unit_label }}, {{ l.unit.property.name }}
+    {% if l.status == "active" %}<span class="pill good">Active</span>{% else %}<span class="pill">{{ l.get_status_display }}</span>{% endif %}</h2>
+  <dl class="facts">
+    <dt>Address</dt><dd>{{ l.unit.property.address }}</dd>
+    <dt>Lease period</dt><dd>{{ l.start_date|date:"j F Y" }} to {{ l.end_date|date:"j F Y" }}</dd>
+    <dt>Rent</dt><dd>{{ l.rent_amount|naira }} ({{ l.get_frequency_display|lower }})</dd>
+    {% if l.service_charge %}<dt>Service charge</dt><dd>{{ l.service_charge|naira }}</dd>{% endif %}
+    {% if l.caution_deposit %}<dt>Caution deposit</dt><dd>{{ l.caution_deposit|naira }}</dd>{% endif %}
+  </dl>
+  {% if l.agreement_file %}<p><a class="btn small" href="{% url 'portal:agreement' l.pk %}">Download my tenancy agreement</a></p>{% endif %}
+</div>
+{% empty %}<p class="quiet">No lease is recorded for you yet.</p>{% endfor %}
+
+{% if notices %}
+<h2>Letters from {{ company.name }}</h2>
+<div class="tablewrap"><table>
+  <tr><th>Date</th><th>Letter</th><th class="num">Present rent</th><th class="num">New rent</th><th>From</th><th></th></tr>
+  {% for n in notices %}
+  <tr><td>{{ n.issued_on|date:"j M Y" }}</td><td>Notice of rent increase</td>
+      <td class="num">{{ n.current_rent|naira }}</td><td class="num">{{ n.new_rent|naira }}</td>
+      <td>{{ n.effective_date|date:"j M Y" }}</td>
+      <td><a href="{% url 'portal:notice-pdf' n.pk %}">Open letter</a></td></tr>
+  {% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

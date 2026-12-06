@@ -1,0 +1,9 @@
+{% extends "portal/base.html" %}
+{% block title %}Link no longer works{% endblock %}
+{% block content %}
+<div class="narrow panel">
+  <h1>This link no longer works</h1>
+  <p>It may have been used already, or it has expired. You can ask for a new one.</p>
+  <p><a class="btn" href="{% url 'portal:forgot' %}">Get a new link</a></p>
+</div>
+{% endblock %}

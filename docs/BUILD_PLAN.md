@@ -11,8 +11,8 @@
 | 5 | Expenses with receipts, yearly budgets per property and category, richer dashboard (spending, budget vs actual, leases ending, monthly chart) | Done |
 | 6 | Tenant documents (private, permission-checked) and maintenance requests with photos, cost-to-expense, dashboard counts | Done |
 | 7 | Reports (9) with Excel and PDF export | Done |
-| 8 | Tenant portal (tenants see their invoices and receipts) | Planned, later |
-| 6 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
+| 8 | Tenant portal: own login, rent and invoices, payments and receipts, lease and letters, fault reporting | Done |
+| 9 | Hardening: two-factor login for Admin and Accountant, backups, load checks | Planned |
 
 ## Decisions made for Phase 3
 - Email and WhatsApp together; WhatsApp through Meta's Cloud API (Twilio is the fallback if Meta
@@ -35,7 +35,6 @@
 - Budgets: per property, per category, per year; "near limit" at 80%.
 - Alerts go to staff (company email by default), once per lease per stage.
 - Letters are emailed with the PDF attached; the WhatsApp message is a short notice only.
-- The tenant portal is wanted later, not now.
 
 ## Decisions made for Phase 7
 - One report definition drives the web page, the Excel file and the PDF, so they always agree.
@@ -63,3 +62,17 @@
 - The letter's corner artwork is redrawn from the sample letter. If you have the original artwork
   file, send it and it can be used exactly.
 - WhatsApp needs Meta's approval of the three message templates before it can send anything.
+
+## Decisions made for Phase 8
+- A tenant's portal login is separate from staff logins (its own table and session keys), so a
+  tenant can never reach the admin, whatever happens to their account.
+- Staff invite a tenant from the Tenants list (action "Invite to the tenant portal"). The tenant
+  gets an emailed link to choose a password. Links work once; invitations last 7 days, password
+  resets 2 hours. Only a hash of the link code is stored.
+- Sign-in uses the tenant's email. Five wrong passwords lock the account for 10 minutes. Signed
+  out after 30 minutes idle. Switching access off takes effect on the next click.
+- Tenants see only their own leases, rent, invoices, payments and receipts. Letters appear only
+  once issued (never drafts or withdrawn ones). Documents, deposits, notes and ID details stay
+  staff-only.
+- Fault reports from the portal land in Maintenance as normal jobs, limited to 5 a day per tenant.
+- Not included yet: online card payment, tenant self-service profile changes.

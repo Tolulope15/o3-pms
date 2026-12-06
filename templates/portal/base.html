@@ -1,0 +1,91 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block title %}Tenant portal{% endblock %} · {{ company.name }}</title>
+<link rel="icon" href="{% static 'img/favicon.png' %}">
+<style>
+  :root { --grey:#404040; --sky:#00aeef; --ink:#1c1c1c; --quiet:#666; --line:#e3e3e3; --bg:#f5f6f7; --card:#fff;
+          --good:#1d6b3a; --goodbg:#e3f4ea; --bad:#8f1d1d; --badbg:#fde8e8; --warn:#7a5200; --warnbg:#fff3d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#eee; --quiet:#a8a8a8; --line:#3a3a3a; --bg:#1b1c1d; --card:#252627;
+            --goodbg:#17341f; --good:#8fd6a6; --badbg:#3d1b1b; --bad:#f2a5a5; --warnbg:#3b2f10; --warn:#f0cd7a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:#0a7fb5; }
+  header.top { background:var(--grey); color:#fff; border-bottom:3px solid var(--sky); }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
+  header.top .wrap { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:10px; padding-bottom:10px; }
+  header.top img { height:40px; width:40px; border-radius:8px; background:#fff; padding:2px; }
+  header.top .name { font-weight:700; }
+  header.top form { margin-left:auto; }
+  header.top button { background:transparent; color:#fff; border:1px solid #ffffff88; border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  nav.tabs { background:var(--card); border-bottom:1px solid var(--line); }
+  nav.tabs .wrap { display:flex; gap:4px; overflow-x:auto; }
+  nav.tabs a { padding:12px 14px; text-decoration:none; color:var(--quiet); white-space:nowrap; border-bottom:3px solid transparent; }
+  nav.tabs a.on { color:var(--ink); border-bottom-color:var(--sky); font-weight:600; }
+  main { padding:20px 0 40px; }
+  h1 { font-size:1.5rem; margin:0 0 14px; }
+  h2 { font-size:1.1rem; margin:26px 0 8px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .label { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--quiet); }
+  .card .value { font-size:1.5rem; font-weight:700; margin:2px 0; }
+  .card .sub { font-size:.85rem; color:var(--quiet); }
+  .card.alert { border-color:#d64545; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--quiet); padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  .num { text-align:right; white-space:nowrap; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:999px; font-size:.8rem; font-weight:600; background:#ececec; color:#444; }
+  .pill.good { background:var(--goodbg); color:var(--good); }
+  .pill.bad { background:var(--badbg); color:var(--bad); }
+  .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .btn, button.btn { display:inline-block; background:var(--sky); color:#00293a; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+  .btn.small { padding:4px 12px; font-size:.9rem; }
+  .quiet { color:var(--quiet); }
+  .msg { padding:10px 14px; border-radius:8px; margin:0 0 14px; background:var(--warnbg); color:var(--warn); }
+  .msg.good { background:var(--goodbg); color:var(--good); }
+  .msg.bad { background:var(--badbg); color:var(--bad); }
+  form.stack label { display:block; font-weight:600; margin:14px 0 4px; }
+  form.stack input[type=email], form.stack input[type=password], form.stack input[type=text], form.stack select, form.stack textarea {
+    width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  .help { font-size:.85rem; color:var(--quiet); margin:3px 0 0; }
+  ul.errorlist { list-style:none; padding:0; margin:4px 0; color:var(--bad); font-size:.9rem; }
+  .narrow { max-width:440px; margin:0 auto; }
+  .center { text-align:center; }
+  footer { color:var(--quiet); font-size:.85rem; padding:0 0 30px; }
+  dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:6px 18px; margin:0; }
+  dl.facts dt { color:var(--quiet); }
+  dl.facts dd { margin:0; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="{% static 'img/o3-logo.png' %}" alt="">
+  <span class="name">{{ company.name }} · Tenant portal</span>
+  {% if account %}<form method="post" action="{% url 'portal:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>{% endif %}
+</div></header>
+{% if account %}
+<nav class="tabs"><div class="wrap">
+  <a href="{% url 'portal:home' %}" class="{% if nav == 'home' %}on{% endif %}">Home</a>
+  <a href="{% url 'portal:rent' %}" class="{% if nav == 'rent' %}on{% endif %}">Rent and invoices</a>
+  <a href="{% url 'portal:payments' %}" class="{% if nav == 'payments' %}on{% endif %}">Payments</a>
+  <a href="{% url 'portal:lease' %}" class="{% if nav == 'lease' %}on{% endif %}">My lease</a>
+  <a href="{% url 'portal:faults' %}" class="{% if nav == 'faults' %}on{% endif %}">Report a problem</a>
+</div></nav>
+{% endif %}
+<main><div class="wrap">
+{% block content %}{% endblock %}
+</div></main>
+<div class="wrap"><footer>
+  {{ company.name }}{% if company.phone %} · {{ company.phone }}{% endif %}{% if company.email %} · <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}
+</footer></div>
+</body>
+</html>

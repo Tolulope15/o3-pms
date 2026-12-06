@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% load naira %}
+{% block title %}Rent and invoices{% endblock %}
+{% block content %}
+<h1>Rent and invoices</h1>
+<div class="cards">
+  <div class="card"><div class="label">Overdue</div><div class="value">{{ summary.overdue|naira }}</div></div>
+  <div class="card"><div class="label">Total still to pay</div><div class="value">{{ summary.outstanding|naira }}</div><div class="sub">including rent not yet due</div></div>
+</div>
+{% if rows %}
+<div class="tablewrap"><table>
+  <tr><th>Due date</th><th>Home</th><th>Period</th><th class="num">Amount</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th>Invoice</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.due_date|date:"j M Y" }}</td>
+    <td>{{ r.lease.unit.unit_label }}, {{ r.lease.unit.property.name }}</td>
+    <td>{{ r.period_start|date:"M Y" }} to {{ r.period_end|date:"M Y" }}</td>
+    <td class="num">{{ r.amount_due|naira }}</td>
+    <td class="num">{{ r.amount_paid|naira }}</td>
+    <td class="num">{% if r.status == "waived" %}–{% else %}{{ r.balance|naira }}{% endif %}</td>
+    <td>{% if r.status == "paid" %}<span class="pill good">Paid</span>
+        {% elif r.status == "waived" %}<span class="pill">Waived</span>
+        {% elif r.due_date < today %}<span class="pill bad">Overdue</span>
+        {% elif r.status == "part_paid" %}<span class="pill warn">Part paid</span>
+        {% else %}<span class="pill warn">Due {{ r.due_date|date:"j M" }}</span>{% endif %}</td>
+    <td>{% for inv in r.live_invoices %}<a href="{% url 'portal:invoice-pdf' inv.pk %}">{{ inv.number }}</a>{% empty %}<span class="quiet">–</span>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="quiet">No rent has been set up for you yet.</p>{% endif %}
+<p class="help">If something here looks wrong, please contact the office.</p>
+{% endblock %}

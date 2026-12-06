@@ -1,0 +1,17 @@
+{% extends "portal/base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="narrow panel">
+  <h1>Forgot your password?</h1>
+  {% if sent %}
+    <div class="msg good">If that email address has a portal login, we have sent it a link to choose a new password. It can take a few minutes. Check your spam folder too.</div>
+    <p><a href="{% url 'portal:login' %}">Back to sign in</a></p>
+  {% else %}
+    <form method="post" class="stack" novalidate>{% csrf_token %}
+      {{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}
+      <p><button class="btn" type="submit">Send me a link</button></p>
+    </form>
+    <p><a href="{% url 'portal:login' %}">Back to sign in</a></p>
+  {% endif %}
+</div>
+{% endblock %}

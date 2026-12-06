@@ -117,6 +117,15 @@ class MaintenanceRequest(models.Model):
         related_name="maintenance_request",
     )
     notes = models.TextField(blank=True, help_text="Progress notes, quotes, what was done.")
+    reported_by_tenant = models.ForeignKey(
+        "tenants.Tenant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="reported_faults",
+        help_text="Set when the tenant reported this through the tenant portal.",
+    )
     created_by = models.ForeignKey(
         "accounts.User",
         on_delete=models.SET_NULL,

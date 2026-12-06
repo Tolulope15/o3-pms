@@ -1,0 +1,20 @@
+{% extends "portal/base.html" %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<h1>Report a problem</h1>
+<p><a class="btn" href="{% url 'portal:fault-new' %}">Report a new problem</a></p>
+<p class="quiet">For an emergency such as fire, flooding or a gas smell, call us{% if company.phone %} on {{ company.phone }}{% endif %} straight away.</p>
+<h2>Problems you reported</h2>
+{% if faults %}
+<div class="tablewrap"><table>
+  <tr><th>Ref</th><th>Reported</th><th>Problem</th><th>Status</th></tr>
+  {% for f in faults %}
+  <tr><td>{{ f.reference }}</td><td>{{ f.reported_on|date:"j M Y" }}</td>
+      <td>{{ f.title }}{% if f.unit %}<br><span class="quiet">{{ f.unit.unit_label }}, {{ f.property.name }}</span>{% endif %}</td>
+      <td>{% if f.status == "done" %}<span class="pill good">Fixed{% if f.completed_on %} {{ f.completed_on|date:"j M" }}{% endif %}</span>
+          {% elif f.status == "cancelled" %}<span class="pill">Cancelled</span>
+          {% else %}<span class="pill warn">{{ f.get_status_display }}</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="quiet">You have not reported any problems.</p>{% endif %}
+{% endblock %}
